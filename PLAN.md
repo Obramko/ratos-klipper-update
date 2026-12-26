@@ -16,7 +16,8 @@
 
 - Pin a release tag and record the exact commit.
 - Keep the kinematics name `ratos_hybrid_corexy`, the `[dual_carriage]` section, `SET_DUAL_CARRIAGE` behaviour and the `printer.dual_carriage` keys the macros read. Config and macros stay unchanged.
-- Minimal diff, no cleanup of RatOS code. Existing RatOS bugs are listed, not fixed.
+- Minimal diff, no cleanup of RatOS code. Existing RatOS bugs are listed in section 12 and fixed later in separate branches, never inside the port.
+- Offline tests cover every V-Core 4 and 4.1 variant in RatOS (section 6). Hardware tests cover only the owner's printer.
 - No sudo, no system-wide installs, read-only access to the printer to look at and copy files (owner's permission, 2026-12-26), never to change, restart, move or flash anything. No forks and no push to any remote except `origin`, apart from what decision 2 in section 10 allows.
 - Everything in `upstream/` is untrusted: its install and update scripts are never run.
 - Where something is ambiguous, take the conservative option and list it as an open question.
@@ -178,7 +179,7 @@ Start from the RatOS file and bring over what current upstream `hybrid_corexy.py
 
 ### Known behaviour differences
 
-1. **Range right after `G28 X` can be stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. On this printer the result is the same: with T1 at 558.444 and `safe_distance` 55 the limit is 503.4, above T0's own 500. With the stock 70 it would be 489.6. Decision: keep the new behaviour. RatOS's `HOME_X` also calls `SET_DUAL_CARRIAGE` right after `G28 X`, where both stacks apply `safe_distance`.
+1. **Range right after `G28 X` can be stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. On this printer the result is the same: with T1 at 558.444 and `safe_distance` 55 the limit is 503.4, above T0's own 500. On the stock V-Core 4 IDEX 500 (`safe_distance: 70`) it would be 489.6, on the V-Core 4.1 IDEX 500 (61.85) 498.75. Decision: keep the new behaviour. RatOS's `HOME_X` also calls `SET_DUAL_CARRIAGE` right after `G28 X`, where both stacks apply `safe_distance`. `CONFIGURE_DC_ENDSTOP` only reads config values and writes a file, and VAOC selects a carriage before its X moves, so by reading neither is affected.
 2. **`MODE=INACTIVE` and carriage names** become valid input. RatOS macros use neither.
 3. **Range calculation** was rewritten. For two carriages it looks mathematically equivalent by reading; the differential test has to prove it.
 
@@ -194,7 +195,7 @@ Each safety test must also fail on a deliberately broken port, for example witho
 
 ### MCU dictionaries
 
-Built from each stack's own Klipper source with RatOS's own `firmware.config` for `btt-octopus-11` (STM32F446) and `btt-ebb42-12` (STM32G0B1). This is how Klipper's CI does it, and it also shows that the firmware for your boards compiles. The fallback is the prebuilt dictionary archive that Klipper's `docs/Debugging.md` links to.
+Built from each stack's own Klipper source with RatOS's own `firmware.config` for `btt-octopus-11` (STM32F446), `btt-ebb42-12` (STM32G0B1, V-Core 4) and `ldo-orbitool-o2s` (V-Core 4.1). The last one is configured for an STM32F042, a chip with very little flash, so whether v0.14.0 still fits is an open risk that this build answers. This is how Klipper's CI does it, and it also shows that the firmware for your boards compiles. The fallback is the prebuilt dictionary archive that Klipper's `docs/Debugging.md` links to.
 
 Beacon's firmware is closed and has no published dictionary. Two layers:
 1. Try the real `beacon.py` with a synthetic dictionary containing its commands. Batch mode returns dummy replies, so this may fail while reading calibration memory.
@@ -202,7 +203,16 @@ Beacon's firmware is closed and has no published dictionary. Two layers:
 
 ### Differential test
 
-The main run uses the printer's real config. A second run uses `safe_distance: 70`: with 55 a parked carriage never limits the other one, so that run is needed to exercise the limit.
+**Variants.** RatOS defines six V-Core 4 models, each in 300, 400 and 500 mm: 18 configs. The owner's real config is the 19th.
+
+| Models | Kinematics | What the runs cover |
+|---|---|---|
+| V-Core 4, V-Core 4.1 | stock `corexy` | Homing, moves, limits, mesh, RatOS modules without IDEX |
+| V-Core 4 Hybrid, V-Core 4.1 Hybrid | `ratos_hybrid_corexy` without `[dual_carriage]`, two X motors | The same, plus the multi-stepper X rail |
+| V-Core 4 IDEX, V-Core 4.1 IDEX | `ratos_hybrid_corexy` with `[dual_carriage]` | All scenarios below, with `safe_distance` 70 and 61.85 |
+| The owner's printer | as V-Core 4 IDEX, `safe_distance` 55 | All scenarios below |
+
+With 55 a parked carriage never limits the other one, so the stock IDEX configs are what exercises that limit. Each model uses its default board, toolboard, drivers and probe from RatOS's printer definition; other hardware combinations are not covered. IDEX scenarios are skipped on machines without a second carriage.
 
 A test-only klippy module runs a script, catches errors, and records a snapshot: toolhead position, axis limits, carriage modes, and commanded and MCU position of every stepper. Batch mode stops at the first G-code error, so refused moves need this wrapper.
 
@@ -262,15 +272,16 @@ Work order is fixed: the reference exists before any port code. Every task ends 
 
 ### Task 2. Dictionaries and a config that loads
 
-- [ ] Create `scripts/build-dicts.sh`: Octopus and EBB42 from RatOS's `firmware.config`, host MCU from Klipper's Linux target, for both Klipper versions.
-- [ ] Create `tests/config/` from the printer's config, without serial paths, logins and saved Beacon model data, plus a variant with `safe_distance: 70`.
+- [ ] Create `scripts/build-dicts.sh`: Octopus, EBB42 and Orbitool O2S from RatOS's `firmware.config`, host MCU from Klipper's Linux target, for both Klipper versions.
+- [ ] Create `tests/config/` from the printer's config, without serial paths, logins and saved Beacon model data.
+- [ ] Generate the 18 stock configs with RatOS's own templates in a Node 20 container and commit them as `tests/config/<model>-<size>.cfg`. If the generator cannot run on its own, assemble them from the same printer definitions and say so in `RISKS.md`.
 - [ ] Try real `beacon.py` with a synthetic dictionary. If it cannot start in batch mode, write the test double `tests/klippy_extras/beacon.py` and record that in `RISKS.md`.
-- [ ] *Check:* the unmodified old stack reaches ready and exits without an error.
+- [ ] *Check:* the unmodified old stack reaches ready with all 19 configs and exits without an error.
 
 ### Task 3. Reference from the old stack
 
 - [ ] Create `difftest.py`, `stack.py`, `compare.py`, and the scenarios from section 6 in `tests/scenarios/`.
-- [ ] Record `tests/reference/*.json`. *Check:* two recordings are identical; `compare()` reports a stepper moved by two steps, a changed limit and a missing refusal (`tests/test_compare.py`).
+- [ ] Record `tests/reference/<config>/*.json` for all 19 configs. *Check:* two recordings are identical; `compare()` reports a stepper moved by two steps, a changed limit and a missing refusal (`tests/test_compare.py`).
 
 ### Task 4. Klipper fork
 
@@ -282,7 +293,7 @@ Work order is fixed: the reference exists before any port code. Every task ends 
 
 - [ ] Port `ratos_hybrid_corexy.py` with `class RatOSDualCarriages(idex_modes.DualCarriages)`, and `ratos_dual_carriage_extras.py`, as patches in `configurator/patches/`.
 - [ ] `tests/test_idex.py`, on the new stack unless stated:
-  - `test_scenarios_match_reference` (all motion scenarios, both `safe_distance` values)
+  - `test_scenarios_match_reference` (all motion scenarios that apply, on all 19 configs)
   - `test_copy_from_t1_primary_makes_carriage_0_primary`
   - `test_copy_on_carriage_0_is_refused` (same message as the old stack)
   - `test_copy_with_x_unhomed_changes_no_mode`
@@ -290,6 +301,9 @@ Work order is fixed: the reference exists before any port code. Every task ends 
   - `test_error_inside_toolchange_then_g28` (modes and limits as on the old stack)
   - `test_home_again_with_t1_active` (carriage order and directions as on the old stack)
   - `test_limits_follow_changed_position_max`
+  - `test_dc_endstop_file_matches_old_stack` (`CONFIGURE_DC_ENDSTOP` writes the same file)
+  - `test_vaoc_start_and_end_match_reference` (carriage moves only, no camera or probe)
+  - `test_hybrid_two_x_motors_match_reference`
 - [ ] *Check:* all pass; without the carriage 0 switch, and with a wrong `inverted` sign, the matching tests fail.
 
 ### Task 6. Homing and offsets
@@ -306,7 +320,7 @@ Work order is fixed: the reference exists before any port code. Every task ends 
 ### Task 8. Resonance generator and the rest
 
 - [ ] Port `resonance_generator.py`. `tests/test_resonance.py`: `test_same_moves_as_reference`, `test_acceleration_limit_restored`.
-- [ ] *Check:* every `[section]` of the printer's config loads on the new stack, and no ready or status handler trips v0.14.0's "reactor pause disabled" guard.
+- [ ] *Check:* every section of all 19 configs loads on the new stack, and no ready or status handler trips v0.14.0's "reactor pause disabled" guard.
 
 ### Task 9. Update pipeline
 
@@ -317,7 +331,7 @@ Work order is fixed: the reference exists before any port code. Every task ends 
 ### Task 10. Phase correction
 
 - [ ] Load the plugin on the new stack, run its unit tests and `run_platform.sh`.
-- [ ] `tests/test_phase_correction.py`: `test_mode_found_for_each_motor_group_t0_active`, `test_t1_active_behaviour` (records what happens).
+- [ ] `tests/test_phase_correction.py`: `test_mode_found_for_each_motor_group_t0_active`, `test_t1_active_behaviour` (records what happens), `test_plugin_loads` on one config of each kinematics type.
 - [ ] If T1 fails as expected, write `phase-correction/` with a patch and issue text. Nothing is sent to the author.
 
 ### Task 11. Existing test suites
@@ -372,6 +386,8 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. No RatOS script that updates the host MCU was found, and its install step needs `sudo` on the printer, so UPGRADE.md needs manual steps for it |
 | Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
 | Beacon is not pinned, so an ordinary update can bring a version nobody tested with this port | Offline tests run against both the installed `7c71e98` and the newest commit at that time. UPGRADE.md: record the Beacon commit before upgrading, do not update Beacon together with Klipper or before a print, and repeat the guarded `G28 Z` test after each Beacon update. ROLLBACK.md: how to return to the recorded commit |
+| V-Core 4.1 toolboard has too little flash for the v0.14.0 firmware | Found out in task 2. If it does not fit, the V-Core 4.1 is reported as not supported by this port; the owner's printer is not affected |
+| Other V-Core 4 variants work offline but were never tried on a machine | RISKS.md says so plainly; the forks are tested only on the owner's printer |
 | New RatOS release | Patches fail loudly at build time; the printer follows only your fork |
 | Next Klipper release | `corexy_stepper_alloc` is already gone on master; described in the docs |
 
@@ -386,12 +402,24 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | 3 | Range after `G28 X` | Strict. Settled from the code and the printer's config: no effect with `safe_distance: 55` |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
 | 5 | Beacon version | Not pinned: it keeps following upstream, as in stock RatOS (owner's choice, 2026-12-26) |
-| 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
+| 6 | RatOS bugs we find | Record in section 12 during the port. Review them together afterwards; fixes go into separate branches from which a PR to upstream can be opened (owner's choice, 2026-12-26) |
 | 7 | MCU dictionaries | Compiled locally. `arm-none-eabi-gcc` 14.2 was installed by the owner on 2026-12-26 |
-| 8 | Printer files or stock assumptions | Real files, copied on 2026-12-26 |
+| 8 | Which configs to test | The printer's real config, copied on 2026-12-26, and all V-Core 4 and 4.1 variants (owner's choice, 2026-12-26) |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan, including the first print (owner's choice, 2026-12-26) |
 
 ## 11. Open questions
 
 - The extruders are Orbiter 2.5, but the config uses the value labelled as the Orbiter 2 default. This does not affect the port; worth checking when calibrating.
 - `~/klipper/klippy/extras` also contains a link to `linear_movement_vibrations.py` (2023). The config does not load it, so it is left alone.
+
+## 12. RatOS bugs for later
+
+Not part of the port. After it is done, the list is reviewed with the owner. Each accepted fix gets its own branch from the upstream branch it targets, without any port changes, so that it can become a separate PR. Pushing such branches and opening PRs needs the owner's approval each time.
+
+| # | Bug | Source | State |
+|---|---|---|---|
+| 1 | With the new Fluidd, Klipper crashes during startup because of a race condition at initialization | Reported by the owner, 2026-12-26 | Not investigated. Needed: a `klippy.log` from a failed start and the Fluidd version. Whether the cause is in RatOS, Klipper, Moonraker or Fluidd is unknown |
+| 2 | `vaoc_led.py` calls `led.setup_helper()`, which does not exist in either Klipper version | Found by reading | Nothing loads the file, so there is no effect today |
+| 3 | `ratos_hybrid_corexy.py` raises `self.error(...)` for more than two X motors, but the class has no `error` | Found by reading | The user would see an internal error instead of the intended message |
+
+The first bug can also appear after the upgrade. If the ported printer crashes at startup with Fluidd open, compare it with this entry before blaming the port.
