@@ -1,0 +1,5 @@
+/upstream/
+/printer/
+/.venv*/
+/build/
+__pycache__/

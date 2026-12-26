@@ -1,0 +1,305 @@
+# RatOS 2.1.x on mainline Klipper v0.14.0: Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task by task. Do not start until the owner explicitly starts phase 2.
+
+**Status:** draft for review, 2026-12-26. Nothing has been ported, no klippy has been run, nothing has been tested on hardware.
+
+**Goal:** run a RatRig V-Core 4 500 IDEX on a pinned mainline Klipper release with RatOS (configurator, macros, VAOC, IDEX toolshift) still working, so that `klipper-phase-correction` can attach to the step generator.
+
+**Architecture:** this repository stores a derivation, not forked trees. Scripts rebuild two branches from pristine upstreams: Klipper v0.14.0 plus the six RatOS commits, and RatOS-configurator v2.1.x plus a small patch set confined to `configuration/`. The behaviour of the unmodified RatOS stack is recorded first as the reference, and the port is compared against it in klippy batch mode.
+
+**Tech stack:** Klipper host (Python, C `chelper`), bash, git patches, Python `unittest`, `arm-none-eabi-gcc` for the MCU dictionaries.
+
+**Spec:** the owner's task brief. This file is both the design document and the plan.
+
+## Global constraints
+
+- Pin a release tag and record the exact commit.
+- Keep the kinematics name `ratos_hybrid_corexy`, the `[dual_carriage]` section, `SET_DUAL_CARRIAGE` behaviour and the `printer.dual_carriage` keys the macros read. Config and macros stay unchanged.
+- Minimal diff, no cleanup of RatOS code. Existing RatOS bugs are listed, not fixed.
+- No sudo, no system-wide installs, no connection to the printer, no forks created without the owner's approval, no push to any remote except `origin`.
+- Everything in `upstream/` is untrusted: its install and update scripts are never run.
+- Where something is ambiguous, take the conservative option and list it as an open question.
+- Nothing is ever described as tested on hardware.
+
+---
+
+## 1. What was verified, and what was not
+
+"Verified" here means read in the source at the commits below, or computed with git. It does not mean executed.
+
+| Repository | Commit read |
+|---|---|
+| Klipper3d/klipper | tag `v0.14.0` = `c9559fa04` (2026-11-20); master `f80637c29` |
+| Rat-OS/klipper `ratos/v2.1.x` | `2817b348e` |
+| Rat-OS/RatOS-configurator `v2.1.x` | `9a820c035` (2026-09-15) |
+| Same, `v2.1.x-deployment-2` | `20e582a9f` ("RatOS-configurator v2.1.3") |
+| beacon3d/beacon_klipper | `3ccd2e6` (2026-10-16) |
+| tetsu97/klipper-phase-correction | `3872ac9` (v0.17.0) |
+| Maximilian-Ha/RatOS-kalico | `0969e2d` |
+
+### Your list, item by item
+
+| # | Result |
+|---|---|
+| 1. Six commits on `b7233d1` | Confirmed: two files, +111/-39. |
+| 2. 14 Python files | Confirmed, 6519 lines. One of them, `vaoc_led.py`, appears to be dead code (section 3). |
+| 3. Removed APIs | Confirmed at v0.14.0, **except `corexy_stepper_alloc`**. It still exists in v0.14.0 and upstream `hybrid_corexy.py` still uses it. It was removed after the tag, in `f7e0207c4` (2026-12-03). It matters for the next Klipper bump, not for this one. |
+| 4. `carriage_0` / `carriage_1` | Confirmed. |
+| 5. Update pipeline | Mostly confirmed, with a nuance. The script checks only the URL of `origin` and never changes `origin`; it adds a second remote called `ratos-fork`. If your `origin` still points at Klipper3d, the allowlist is not what blocks a fork. The hardcoded fork URL, the branch name and the pin are. |
+| 6. RatOS-kalico | Confirmed. Structure, risks and rollback approach are reused. |
+| 7. V-Core IDEX report | Confirmed, but weaker than it looks: it was verified after `JOINT=1`, which the plugin documents as a test mode on an IDEX. It does not show that per-carriage calibration works on RatOS. |
+| "The pinned Beacon module" | **There is no pin.** RatOS tracks Beacon with `channel: dev` and no `pinned_commit`. |
+
+### Hazards that were not on the list
+
+These came out of the audit. The first four can move the machine wrongly or stop it in the middle of a sequence.
+
+1. **COPY and MIRROR entry.** Old `activate_dc_mode()` silently made carriage 0 PRIMARY before COPY/MIRROR. v0.14.0 raises `Must activate another carriage as PRIMARY first`. RatOS macros rely on the old behaviour in `idex.cfg:200`, `idex.cfg:279` and in every T0 to T1 shift (`toolheads.cfg:516-533`).
+2. **Double Z offset in Beacon probing.** Probe results used to be `[x, y, z]`; they are now `(bed_x, bed_y, bed_z, test_x, test_y, test_z)`. Index 2 changed from the raw toolhead Z to Z minus the probe offset. `beacon_mesh.py` subtracts the proximity offset itself, so about 2 mm would be subtracted twice.
+3. **Stale true-zero offset.** On v0.14.0, homing Z through `probe:z_virtual_endstop` no longer sends `homing:home_rails_end`. RatOS clears its true-zero correction in that event, so an old correction would survive `G28 Z`.
+4. **Z left marked as homed after the unhomed Z-hop.** `ratos_homing.py` guards `note_z_not_homed()` with `hasattr`. The method is gone, so once the preceding `set_position()` call is fixed, the guard would skip silently.
+5. **Every motor-off raises an exception.** `stepper_enable:motor_off` no longer passes `print_time`, but `named_offsets.py` requires it.
+
+---
+
+## 2. Release to pin
+
+**Klipper `v0.14.0`, commit `c9559fa04`.**
+
+The plugin needs `3ef4702e0` (v0.13.0-283, 24 Sep 2025). v0.14.0 is the only release tag that contains it, and the plugin's own error text asks for "Klipper v0.14+". Master is rejected because it moves and because it already contains the `corexy_stepper_alloc` removal.
+
+The six RatOS commits do **not** apply cleanly: a trial `git merge-tree` conflicts in both `bed_mesh.py` (four regions) and `gcode_macro.py` (one region). They will be re-applied one by one with authorship preserved, and each conflict resolution documented.
+
+---
+
+## 3. Touchpoint audit
+
+### Klipper side
+
+| File | Needed change |
+|---|---|
+| `extras/bed_mesh.py` | Re-apply five commits: configurable point logging, yielding during large meshes and profile saves, lower `split_delta_z` minimum. Keep `ZMesh(params, name, reactor)`, which RatOS modules call. Adapt `probe_finalize` to one argument and named result fields. |
+| `extras/gcode_macro.py` | Re-apply slow-render warnings around v0.14.0's `assert_no_pause()` block. |
+
+The V-Core 4 IDEX config needs these: `split_delta_z: 0.001` is below the stock minimum, and `log_points` is not a stock option.
+
+### RatOS modules (`configuration/klippy`)
+
+| File | Needed change |
+|---|---|
+| `kinematics/ratos_hybrid_corexy.py` | See section 5. |
+| `ratos_dual_carriage_extras.py` | `dual_carriage.axis` (used twice) becomes `get_axes()[0]`. The override passes the command through, so named carriages work. |
+| `ratos_homing.py` | `homing_axes=[2]` becomes `"z"`; `note_z_not_homed()` becomes `clear_homing_state("z")`. |
+| `named_offsets.py` | `_handle_motor_off` takes no argument; `Coord(*list)` becomes `Coord(list)` in two places. |
+| `beacon_true_zero_correction.py` | Two callbacks take one argument; `p[2]` becomes `p.test_z`; `dual_carriage.dc[1].mode` becomes `get_status()['carriage_1']`; also listen to `homing:home_axes`, keeping the old event because Beacon still sends it for contact homing. |
+| `beacon_mesh.py` | `_call_probe_finalize` and its callbacks take one argument; three uses of `positions[0][2]` become `.test_z`. |
+| `ratos.py` | `dual_carriage.dc[1].mode` at line 1078 becomes `get_status()['carriage_1']`. |
+| `resonance_generator.py` | `get_point()` returns three values; `prepare_test()` needs `is_z`; `toolhead.cmd_M204` moved to another class, so use `toolhead.set_max_velocities()`. |
+| `z_offset_probe.py` | Smaller than expected: it does not use upstream probe helpers. Only `axis_twist_compensation.get_z_compensation_value()` is gone, and stock RatOS does not configure that section. Leave it and list it, unless your config uses it. |
+| `vaoc_led.py` | No change. It calls `led.setup_helper`, which exists in **neither** stack, and nothing loads it. The config uses the stock `[neopixel vaoc_led]`. |
+| `beacon_adaptive_heat_soak.py`, `beacon_user_z_offset.py`, `fastconfig.py`, `gcode_shell_command.py` | No break found by reading. Load test only. |
+
+No RatOS module name collides with a file in upstream `klippy/extras` or `klippy/kinematics`.
+
+### Update pipeline (`configuration/`)
+
+| File | Needed change |
+|---|---|
+| `scripts/klipper-fork-migration.sh` | Fork URL and target branch; list `Rat-OS/klipper` as a deprecated source so machines with that `origin` still migrate. |
+| `moonraker.conf` | Klipper `pinned_commit`; `origin` and `primary_branch` of the configurator entry. |
+| `klippy/requirements.txt` | No change expected. v0.14.0 does not require numpy. RatOS-kalico reports that `pygam==0.9.1` forces scipy below 1.12 and numpy below 1.28; to be checked by resolving the environment. |
+
+The migration ends in `git reset --hard`, which fires no git hook. **The MCUs are therefore not reflashed automatically**, and UPGRADE.md must make that an explicit step.
+
+### Beacon
+
+The current module has compatibility code for the new probe results, `clear_homing_state`, string homing axes and probe sessions, so no patch is expected. Klipper rewrote virtual-endstop homing on 2026-05-25, and Beacon's only later commits concern Kalico. By reading, the new path works. It remains one of the main hardware risks.
+
+### Macros and config
+
+No change needed. All `SET_DUAL_CARRIAGE` calls use index 0 or 1. `printer.probe.last_z_result` is deprecated but still present. For UPGRADE.md: `PID_CALIBRATE` results changed and the EI-type input shapers were redefined, so recalibration may be useful.
+
+---
+
+## 4. Approaches
+
+### IDEX mode switching
+
+| Approach | For | Against |
+|---|---|---|
+| **A. Small `DualCarriages` subclass inside `ratos_hybrid_corexy.py` (recommended)** | Macros and upstream files untouched; old rule in one place | One more class to maintain |
+| B. Edit the macros | No Python override | Many call sites; breaks user macros; violates "macros unchanged" |
+| C. Patch `idex_modes.py` in the Klipper fork | Works for all kinematics | Larger fork; conflicts on every bump |
+
+**Alternative not chosen: `generic_cartesian`.** It can express this machine and is where upstream development goes. It would cost new `[carriage]` and `[stepper]` sections, changes to the configurator's TypeScript generator and to every RatOS module that reads `stepper_x` or `dual_carriage` settings, and a full re-validation of homing.
+
+### Delivering the configurator fork
+
+| Approach | For | Against |
+|---|---|---|
+| **A. Overlay on the built deployment branch (recommended)** | Our patch touches only `configuration/`, so the built web app is identical; no Node build or CI | Must be re-run for each RatOS release |
+| B. Fork the source branch and build in CI | Same as RatOS does it | Build chain and workflows to maintain for no functional difference |
+| C. Patch the printer by hand | No configurator fork | The next RatOS update resets everything |
+
+The `configuration/` trees of the source and deployment branches differ in seven files, all of them BTT Manta board files this printer does not use. The build script will check that none of our patched files are affected.
+
+---
+
+## 5. Porting the kinematics and the IDEX layer
+
+Start from the RatOS file and bring over what current upstream `hybrid_corexy.py` does.
+
+- **Unchanged:** the `inverted` option, multi-stepper rails, `corexy_stepper_alloc` signs (inverted: `stepper_x` `+`, `dual_carriage` `-`), the sign flips in `calc_position`, homing overshoot, `check_move`.
+- **Changed:** `Coord` construction; `DualCarriages(printer, [rail_x], [rail_dc], axes=[0], safe_dist=[...])`; no step generator registration; `clear_homing_state()` instead of `note_z_not_homed()` and the motor-off handler; axis names in `set_position()`; `dc_module.home(homing_state, axis)`.
+- **Subclass `RatOSDualCarriages(idex_modes.DualCarriages)`** overrides only `cmd_SET_DUAL_CARRIAGE`:
+  - COPY or MIRROR on carriage 0 is refused, as today.
+  - COPY or MIRROR on carriage 1 first checks that X is homed, then makes carriage 0 PRIMARY, then calls upstream.
+  - Everything else goes straight to upstream.
+
+### Known behaviour differences
+
+1. **Range right after `G28 X` becomes stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. With T1 parked at 559.6, T0 is limited to X 489.6 instead of 500. The old value allows 59.6 mm between carriages, below the configured 70. Proposal: keep the new behaviour.
+2. **`MODE=INACTIVE` and carriage names** become valid input. RatOS macros use neither.
+3. **Range calculation** was rewritten. For two carriages it looks mathematically equivalent by reading; the differential test has to prove it.
+
+---
+
+## 6. Offline verification
+
+### Reference tests on the existing RatOS stack come first
+
+RatOS has no tests for its klippy modules. It has vitest tests for config generation and G-code processing. So the first step in phase 2 is to write tests against the **unmodified** stack and save its behaviour as the reference. The same tests then run on the port.
+
+Each safety test must also fail on a deliberately broken port, for example without the carriage 0 switch or with `bed_z` in place of `test_z`. Otherwise it proves nothing.
+
+### MCU dictionaries
+
+Built from each stack's own Klipper source with RatOS's own `firmware.config` for `btt-octopus-11` (STM32F446) and `btt-ebb42-12` (STM32G0B1). This is how Klipper's CI does it, and it also shows that the firmware for your boards compiles. The fallback is the prebuilt dictionary archive that Klipper's `docs/Debugging.md` links to.
+
+Beacon's firmware is closed and has no published dictionary. Two layers:
+1. Try the real `beacon.py` with a synthetic dictionary containing its commands. Batch mode returns dummy replies, so this may fail while reading calibration memory.
+2. If it does, use a test double with Beacon's probe interface, plus unit tests that feed RatOS callbacks both old and new result formats.
+
+### Differential test
+
+A test-only klippy module runs a script, catches errors, and records a snapshot: toolhead position, axis limits, carriage modes, and commanded and MCU position of every stepper. Batch mode stops at the first G-code error, so refused moves need this wrapper.
+
+| Scenario | Compared |
+|---|---|
+| Home X, Y, Z, all | Final positions, order of carriages, limits |
+| PRIMARY, COPY, MIRROR moves | Every stepper's position |
+| T0/T1 switches, both directions, both toolshift branches | Every stepper, modes, offsets |
+| 100 T0/T1 cycles | No accumulated drift |
+| Moves near both X limits and near `safe_distance` | Same moves accepted, same moves refused |
+| Randomized mode and position sequences | Limits equal, except the known difference |
+| Unhomed Z-hop, motor off | Homed axes afterwards |
+| Bed mesh with synthetic probe data | Mesh matrix |
+
+**Pass criteria:** stepper positions equal within one microstep (0.0125 mm on X and Y at stock settings) and no drift; accept/refuse decisions identical except for the documented stricter range. Every other difference is explained or fixed.
+
+Batch mode takes print time after homing from the wall clock, so step timing is not comparable there. Timing is compared only in runs that set the position with `SET_KINEMATIC_POSITION`.
+
+### Phase correction
+
+- Load `[phase_correction]` on the port in batch mode, then run the plugin's unit tests and `run_platform.sh`.
+- Check that a carriage mode is found for `stepper_x`, `dual_carriage` and `stepper_y` + `stepper_y1`.
+- **Expected problem:** with T1 active, the plugin tries "`dual_carriage` PRIMARY + `x` MIRROR" before the opposite combination. Our subclass refuses MIRROR on carriage 0, as RatOS does today, and by reading this aborts the calibration. With T0 active it should work. This will be tested and, if confirmed, written up as a separate patch and issue text for the author.
+
+### What offline tests cannot cover
+
+Real endstops and trigger timing across several USB MCUs; Beacon measurements, contact detection and Z homing accuracy; TMC2209 communication; motor direction and wiring; VAOC camera and probe; real timing load on the Raspberry Pi; flashing; heaters; whether phase correction improves anything.
+
+---
+
+## 7. Phase 2 tasks
+
+Each task ends with its own check and commit. Order matters: the reference exists before any port code.
+
+- [ ] **Task 1. Workspace and derivation skeleton.** Create `fork.conf`, `scripts/lib.sh`, `scripts/setup-env.sh`, `scripts/fetch-upstreams.sh`. *Check:* clean checkout fetches the exact commits from section 1.
+- [ ] **Task 2. Dictionaries and test config.** Create `scripts/build-dicts.sh`, `tests/config/`. *Check:* the unmodified stack loads the V-Core 4 500 IDEX config in batch mode.
+- [ ] **Task 3. Reference tests.** Create `tests/klippy_extras/difftest.py`, `tests/gcode/`, `tests/run_diff.py`, `tests/reference/`. *Check:* two runs on the old stack give identical references.
+- [ ] **Task 4. Klipper fork.** Create `klipper/patches/0001` to `0006`, `klipper/PROVENANCE.md`, `scripts/build-klipper-fork.sh`. *Check:* rebuild gives the same tree hash twice; Klipper's own klippy tests pass; mesh output equals the old stack for the same input.
+- [ ] **Task 5. Kinematics and IDEX.** Create `configurator/patches/` for `ratos_hybrid_corexy.py` and `ratos_dual_carriage_extras.py`. *Check:* all motion scenarios pass; broken variants fail.
+- [ ] **Task 6. Homing and offsets.** Port `ratos_homing.py`, `named_offsets.py`. *Check:* Z is unhomed after the hop; `M84` raises nothing.
+- [ ] **Task 7. Beacon-related modules.** Port `beacon_true_zero_correction.py`, `beacon_mesh.py`, `ratos.py`. *Check:* same Z values from old and new result formats; true-zero offset cleared after `G28 Z`.
+- [ ] **Task 8. Resonance generator and load test of the rest.** *Check:* oscillation test produces the same moves; every module loads.
+- [ ] **Task 9. Update pipeline.** Patch `klipper-fork-migration.sh` and `moonraker.conf`; create `scripts/build-configurator-fork.sh`. *Check:* the migration logic, run in a disposable directory against local repositories, handles every origin and the way back to stock; shellcheck passes.
+- [ ] **Task 10. Phase correction.** *Check:* section 6; any plugin change only as a separate patch and issue text.
+- [ ] **Task 11. Existing test suites.** Klipper, RatOS vitest, plugin. *Check:* results recorded, including failures that already exist upstream.
+- [ ] **Task 12. Documentation and one-command rebuild.** `rebuild.sh`, `UPGRADE.md`, `ROLLBACK.md`, `TESTPLAN.md`, `RISKS.md`, final report.
+
+Exact test code and signatures are added to each task after the grilling round, because several depend on decisions in section 10.
+
+### Review focus
+
+1. A tool change interrupted by an error: carriage modes must stay consistent and the next `G28` must be safe.
+2. `position_max` changed by `CONFIGURE_DC_ENDSTOP` or `INCREASE_Y_MAX`: limits must follow the changed values.
+3. COPY requested with X unhomed: refused before any mode changes.
+4. Second homing with T1 active: the correct carriage moves first, to the correct side.
+5. A RatOS update arriving on a migrated printer: must not silently return it to old Klipper with new modules.
+
+---
+
+## 8. What I need from you
+
+**Tools to install** (dictionaries and firmware build):
+
+```bash
+sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
+```
+
+Python will be a local environment in this directory. RatOS-kalico states that RatOS 2.1 images use Python 3.9, so the plan is to match your printer's version. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite can run in Docker, or be skipped because we do not change TypeScript.
+
+**Files from the printer, into `./printer/`:** `printer.cfg`, `RatOS.cfg`, the `ratos_generated/` directory if it exists, a recent `klippy.log`, and the output of:
+
+```bash
+git -C ~/klipper remote -v; git -C ~/beacon rev-parse HEAD; ~/klippy-env/bin/python --version; ~/klippy-env/bin/pip freeze
+```
+
+Remove any secrets first. The directory is gitignored. Without these files, the stock definition is used and drivers are assumed to be TMC2209.
+
+**Forks the printer will need** (you create them, or tell me to):
+
+1. A Klipper fork with one branch and the upstream tags.
+2. A RatOS-configurator fork with one deployment branch.
+
+A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports that Moonraker then shows "up to date" forever.
+
+---
+
+## 9. Risks
+
+| Risk | Handling |
+|---|---|
+| Carriage collision from wrong limits or modes | Reference tests, randomized limit comparison, broken-variant checks; first hardware tests with carriages far apart and a hand on the stop |
+| Nozzle hits the bed on the first `G28 Z` or after true zero | Named fields instead of indexes, explicit reset test; the riskiest hardware step |
+| Beacon behaves differently in the new homing path | Cannot be proven offline; early and guarded in TESTPLAN.md |
+| Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and any host MCU in the same session |
+| Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
+| Unpinned Beacon module changes later | Decision 5 |
+| New RatOS release | Patches fail loudly at build time; the printer follows only your fork |
+| Next Klipper release | `corexy_stepper_alloc` is already gone on master; described in the docs |
+
+---
+
+## 10. Decisions needed
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | How the printer receives the port | Two forks, with the configurator as an overlay on RatOS's built branch |
+| 2 | Who creates the forks, and their names | You create them; branch names distinct from RatOS's |
+| 3 | Range after `G28 X`: strict (489.6) or old (500) | Strict |
+| 4 | COPY/MIRROR on carriage 0 | Keep refusing; calibrate with T0 active |
+| 5 | Pin Beacon in our fork | Yes, to the commit we checked |
+| 6 | Preserve RatOS bugs we find | Yes, list them only |
+| 7 | Dictionaries: compile or download | Compile |
+| 8 | Printer files before phase 2 or stock assumptions | Files first |
+| 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
+
+## 11. Open questions
+
+- Does your `origin` in `~/klipper` point at Klipper3d or Rat-OS?
+- Does your config use `axis_twist_compensation`, or any custom macro with `SET_DUAL_CARRIAGE`?
+- Is a host MCU (`klipper_mcu`) in use?
+- Orbiter 2.5 differs from the default Orbiter 2 only in config values as far as this port is concerned. Is that value already in your `printer.cfg`?
