@@ -1,0 +1,52 @@
+# What is not verified, and why
+
+The port has been checked only offline: Klipper's batch mode, which computes every step but has no motors, no endstops and no real probe, plus containers for the update scripts. **No printer has run it.**
+
+## Not verifiable offline
+
+| What | Why not | What could happen | Where it is tested |
+|---|---|---|---|
+| Real endstop triggers in X and Y homing | In batch mode the endstop triggers when the move ends | A carriage pushes against the frame | TESTPLAN 1 and 3 |
+| Beacon stopping the bed | The probe is simulated. v0.14.0 homes Z on a different path than the old version (two ordinary probe attempts) | Nozzle hits the bed | TESTPLAN 6, first with a steel spatula |
+| Contact probing, true zero, nozzle expansion | No contact in the simulation, only the calculation is compared | First layer too high or too low | TESTPLAN 6, 7 and 11 |
+| Direction of each motor | The step counts match the old stack, the wiring is not simulated | A carriage goes the wrong way | TESTPLAN 2 |
+| Timing between boards | Step times of homing depend on the clock in batch mode, so only positions were compared there | `Timer too close`, lost steps | TESTPLAN 8 and 11 |
+| New firmware on the boards | It was compiled and its commands were compared, not flashed | A board does not answer. The old firmware can be flashed again | UPGRADE step 5 |
+| Load on the Raspberry Pi | Tests ran on a PC | `Timer too close` in long prints | TESTPLAN 11 |
+| Adaptive heat soak | Needs live temperature drift. It is off in the owner's config | Wrong or endless soaking for those who use it | Not in the test plan |
+| Resonance measurement results | No accelerometer data. Only the motion was compared | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
+| Phase correction itself | Needs motor angles and an accelerometer | Correction does not help or makes noise worse | After the test plan |
+| VAOC camera page | Only the G-code side ran | Page does not work | TESTPLAN 9 |
+| `ratos-update.sh`, `ratos flash`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
+
+## Differences that were found and accepted
+
+- **Range after `G28 X`.** The new Klipper applies `safe_distance` to the left carriage at once; the old one gave it the full range. It is the stricter side. No effect with `safe_distance: 55`.
+- **Z positions after probing** differ by at most one Z step (0.0015 mm). The probe timing is different.
+- **`RESTORE_DUAL_CARRIAGE_STATE MOVE=0`** loses a fraction of a step, a few microsteps at most until the next homing. That is how v0.14.0 does it. RatOS never uses `MOVE=0`.
+- **`GENERATE_RESONANCES`** ends up to 1 mm away from where the old version ended, because Klipper changed the sweep.
+- **Console text:** see UPGRADE, "What is different afterwards".
+
+The rules the comparison applies are in [tests/accepted.json](tests/accepted.json).
+
+## Other V-Core 4 and 4.1 models
+
+All eighteen stock configs (V-Core 4 and 4.1; standard, Hybrid, IDEX; 300, 400, 500 mm) pass the same comparison. They are untested in every other sense: nobody has checked real machines, other boards, other probes than Beacon, or sensorless homing.
+
+## Risks that stay
+
+- **Beacon is not pinned**, by decision. An update can bring a version nobody tried with this port. See UPGRADE, "Beacon updates".
+- **Two forks to maintain.** RatOS fixes arrive only after a rebuild.
+- **The next Klipper release** removes functions RatOS's kinematics still use.
+- **Klipper v0.14.0 fails to start in a completely clean git checkout.** A bug in Klipper itself. It does not happen on a printer, because the compiled helper and the RatOS modules are always there.
+
+## The alternative that was not chosen: `generic_cartesian`
+
+Klipper's newer `generic_cartesian` kinematics can describe this printer, and upstream works on IDEX there. It would remove the need for RatOS's own kinematics file. The cost:
+
+- `printer.cfg` and `RatOS.cfg` would need new `[carriage]`, `[dual_carriage]` and `[stepper]` sections with formulas instead of `[stepper_x]` and `[stepper_y]`.
+- RatOS's configurator generates these files, so its TypeScript generator and templates would have to change, and every later RatOS update with them.
+- RatOS's modules and macros read `stepper_x` and `dual_carriage` settings by name. All of these places would have to change.
+- Nothing could be compared one to one with the old stack any more, so homing and limits would have to be proven from scratch on the machine.
+
+It becomes worth it if RatOS itself moves there.

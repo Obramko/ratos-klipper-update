@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task by task. Do not start until the owner explicitly starts phase 2.
 
-**Status:** all decisions made on 2026-12-26, waiting for the owner's explicit start of phase 2. Nothing has been ported, no klippy has been run, nothing has been tested on hardware.
+**Status:** carried out on 2026-12-26 and 27. The port exists and passes the offline checks; nothing has been tested on hardware. The text below is the plan as agreed, with later corrections where it turned out wrong. Results and open points: [RISKS.md](RISKS.md).
 
 **Goal:** run a RatRig V-Core 4 500 IDEX on a pinned mainline Klipper release with RatOS (configurator, macros, VAOC, IDEX toolshift) still working, so that `klipper-phase-correction` can attach to the step generator.
 
@@ -195,7 +195,7 @@ Each safety test must also fail on a deliberately broken port, for example witho
 
 ### MCU dictionaries
 
-Built from each stack's own Klipper source with RatOS's own `firmware.config` for `btt-octopus-11` (STM32F446), `btt-ebb42-12` (STM32G0B1, V-Core 4) and `ldo-orbitool-o2s` (V-Core 4.1). The last one is configured for an STM32F042, a chip with very little flash, so whether v0.14.0 still fits is an open risk that this build answers. This is how Klipper's CI does it, and it also shows that the firmware for your boards compiles. The fallback is the prebuilt dictionary archive that Klipper's `docs/Debugging.md` links to.
+Built from each stack's own Klipper source with RatOS's own `firmware.config` for `btt-octopus-11` (STM32F446), `btt-ebb42-12` (STM32G0B1, V-Core 4) and `ldo-orbitool-o2s` (V-Core 4.1). This is how Klipper's CI does it, and it also shows that the firmware for your boards compiles. The fallback is the prebuilt dictionary archive that Klipper's `docs/Debugging.md` links to.
 
 Beacon's firmware is closed and has no published dictionary. Two layers:
 1. Try the real `beacon.py` with a synthetic dictionary containing its commands. Batch mode returns dummy replies, so this may fail while reading calibration memory.
@@ -203,16 +203,16 @@ Beacon's firmware is closed and has no published dictionary. Two layers:
 
 ### Differential test
 
-**Variants.** RatOS defines six V-Core 4 models, each in 300, 400 and 500 mm: 18 configs. The owner's real config is the 19th.
+**Variants.** RatOS defines six V-Core 4 models, each in 300, 400 and 500 mm: 18 configs. The owner's real config is the 19th. The generated IDEX configs use `safe_distance` 55, so two more variants set 70 and 61.85.
 
 | Models | Kinematics | What the runs cover |
 |---|---|---|
 | V-Core 4, V-Core 4.1 | stock `corexy` | Homing, moves, limits, mesh, RatOS modules without IDEX |
 | V-Core 4 Hybrid, V-Core 4.1 Hybrid | `ratos_hybrid_corexy` without `[dual_carriage]`, two X motors | The same, plus the multi-stepper X rail |
-| V-Core 4 IDEX, V-Core 4.1 IDEX | `ratos_hybrid_corexy` with `[dual_carriage]` | All scenarios below, with `safe_distance` 70 and 61.85 |
+| V-Core 4 IDEX, V-Core 4.1 IDEX | `ratos_hybrid_corexy` with `[dual_carriage]` | All scenarios below, with `safe_distance` 55, 70 and 61.85 |
 | The owner's printer | as V-Core 4 IDEX, `safe_distance` 55 | All scenarios below |
 
-With 55 a parked carriage never limits the other one, so the stock IDEX configs are what exercises that limit. Each model uses its default board, toolboard, drivers and probe from RatOS's printer definition; other hardware combinations are not covered. IDEX scenarios are skipped on machines without a second carriage.
+With 55 a parked carriage never limits the other one, so the variants with 70 and 61.85 are what exercises that limit. Each model uses its default board, toolboard, drivers and probe from RatOS's printer definition; other hardware combinations are not covered. IDEX scenarios are skipped on machines without a second carriage.
 
 A test-only klippy module runs a script, catches errors, and records a snapshot: toolhead position, axis limits, carriage modes, and commanded and MCU position of every stepper. Batch mode stops at the first G-code error, so refused moves need this wrapper.
 
@@ -361,7 +361,7 @@ Each line is covered by a named test in task 5 (1 to 4) or task 9 (5).
 
 ## 8. What I need from you
 
-**Tools to install:** done. The firmware compiler is `arm-none-eabi-gcc` 14.2. The printer's current firmware was built with version 8.3.1, so a successful build here does not prove that the printer's own older compiler accepts v0.14.0. UPGRADE.md needs a build step on the printer before anything is flashed.
+**Tools to install:** done. The firmware is now compiled in a Debian 11 container with gcc 8.3.1, the versions RatOS's image has on the printer, so the compiler installed on this computer is no longer used.
 
 Python will be a local environment in this directory. It will use Python 3.9, as the printer does. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite runs in Docker.
 
@@ -386,7 +386,6 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. No RatOS script that updates the host MCU was found, and its install step needs `sudo` on the printer, so UPGRADE.md needs manual steps for it |
 | Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
 | Beacon is not pinned, so an ordinary update can bring a version nobody tested with this port | Offline tests run against both the installed `7c71e98` and the newest commit at that time. UPGRADE.md: record the Beacon commit before upgrading, do not update Beacon together with Klipper or before a print, and repeat the guarded `G28 Z` test after each Beacon update. ROLLBACK.md: how to return to the recorded commit |
-| V-Core 4.1 toolboard has too little flash for the v0.14.0 firmware | Found out in task 2. If it does not fit, the V-Core 4.1 is reported as not supported by this port; the owner's printer is not affected |
 | Other V-Core 4 variants work offline but were never tried on a machine | RISKS.md says so plainly; the forks are tested only on the owner's printer |
 | New RatOS release | Patches fail loudly at build time; the printer follows only your fork |
 | Next Klipper release | `corexy_stepper_alloc` is already gone on master; described in the docs |
@@ -403,7 +402,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
 | 5 | Beacon version | Not pinned: it keeps following upstream, as in stock RatOS (owner's choice, 2026-12-26) |
 | 6 | RatOS bugs we find | Record in section 12 during the port. Review them together afterwards; fixes go into separate branches from which a PR to upstream can be opened (owner's choice, 2026-12-26) |
-| 7 | MCU dictionaries | Compiled locally. `arm-none-eabi-gcc` 14.2 was installed by the owner on 2026-12-26 |
+| 7 | MCU dictionaries | Compiled locally, in a Debian 11 container with the same compiler as on the printer |
 | 8 | Which configs to test | The printer's real config, copied on 2026-12-26, and all V-Core 4 and 4.1 variants (owner's choice, 2026-12-26) |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan, including the first print (owner's choice, 2026-12-26) |
 

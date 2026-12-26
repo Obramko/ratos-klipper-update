@@ -1,0 +1,175 @@
+# Upgrading the printer
+
+From stock RatOS 2.1.3 (Klipper v0.12.0-402-g2817b348) to RatOS 2.1.3 on Klipper v0.14.0. **None of this has run on a real printer.** The update scripts were tested in a container, the motion in Klipper's batch mode. What that leaves open is in [RISKS.md](RISKS.md).
+
+Plan for one session without interruption: after step 4 the printer does not work until step 6 is done. Do not start with a print waiting. The way back from every step is in [ROLLBACK.md](ROLLBACK.md).
+
+Run the commands over SSH as the user `pi`. Your printer.cfg and macros stay as they are.
+
+## 1. Check the starting point
+
+```bash
+git -C ~/klipper rev-parse HEAD && git -C ~/klipper status --short --untracked-files=no
+```
+
+Expected: `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da` and nothing below it. If files are listed, the migration will refuse to run: save your changes first.
+
+```bash
+git -C ~/ratos-configurator rev-parse HEAD && git -C ~/ratos-configurator branch --show-current && git -C ~/ratos-configurator status --short --untracked-files=no
+```
+
+Expected: `20e582a9ff84c31bafd2f1db2f1b9921be7e6f57`, `v2.1.x-deployment-2`, and no files. **With another commit, stop:** RatOS has been updated since this port was made, and the port has to be rebuilt for the new version first (see [the end of this page](#later-updates)).
+
+## 2. Back up
+
+The most reliable way back is an image of the SD card. Make one if you can. In any case:
+
+```bash
+mkdir -p ~/before-port && cp -a ~/printer_data/config ~/before-port/ && cp -a ~/printer_data/database ~/before-port/ && git -C ~/beacon rev-parse HEAD > ~/before-port/beacon-commit && ~/klippy-env/bin/pip freeze > ~/before-port/klippy-env.txt && ls ~/before-port
+```
+
+Copy `~/before-port` to another computer. It contains your Moonraker logins, so do not publish it.
+
+Do **not** update Beacon now, even if Mainsail offers it. One change at a time.
+
+## 3. Stop Klipper
+
+Move the carriages apart and the bed well down first, then:
+
+```bash
+sudo systemctl stop klipper
+```
+
+## 4. Switch the configurator to the fork
+
+```bash
+cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/RatOS-configurator.git && git remote set-branches origin v2.1.x-mainline-deployment && git fetch origin v2.1.x-mainline-deployment && git checkout -B v2.1.x-mainline-deployment --track origin/v2.1.x-mainline-deployment
+```
+
+```bash
+sudo systemctl restart ratos-configurator
+```
+
+Open the configurator in the browser and wait until it loads. The next step needs it.
+
+```bash
+sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
+```
+
+This is RatOS's own update script. It moves `~/klipper` to the fork and links the modules. The last line must say that the update completed successfully. Then check:
+
+```bash
+git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD
+```
+
+Expected: `v0.14.0-6-gf53a63abf` and `f53a63abfc5cc618836a8e5736e2156d417fdf73`.
+
+```bash
+sudo systemctl restart moonraker
+```
+
+## 5. Flash every board
+
+The new Klipper does not work with the old firmware. RatOS does not reflash by itself in this case, because its hook runs only after a normal `git pull`.
+
+```bash
+ratos flash
+```
+
+This must report success for the Octopus and for **both** toolboards. Klipper starts in between and shows a protocol error until all boards are done. That is expected.
+
+If a board fails, repeat the command once. If it still fails, flash that board from the hardware page of the configurator, or as you did the first time.
+
+Then the Raspberry Pi itself, which Klipper uses as a fourth board (`rpi`). On this printer it still had firmware from July 2024, so earlier updates did not reach it. Check it even if `ratos flash` reports success:
+
+```bash
+sudo systemctl stop klipper
+```
+
+```bash
+cp ~/ratos-configurator/configuration/boards/rpi/firmware.config ~/klipper/.config && make -C ~/klipper olddefconfig && make -C ~/klipper clean && make -C ~/klipper
+```
+
+```bash
+sudo systemctl stop klipper_mcu && sudo make -C ~/klipper flash && sudo chown -R pi:pi ~/klipper && sudo systemctl start klipper_mcu
+```
+
+Beacon keeps its firmware.
+
+## 6. Start and check
+
+```bash
+sudo systemctl start klipper
+```
+
+In Mainsail, *Machine* must show `v0.14.0-6-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper.
+
+If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That crash was there before the port ([PLAN.md](PLAN.md), section 12).
+
+**Do not home or print yet.** Go through [TESTPLAN.md](TESTPLAN.md) from test 1.
+
+## What is different afterwards
+
+- **Homing Z** prints two `probe at` lines.
+- **Right after `G28 X`** the left carriage may be limited by the parked right one. With your `safe_distance: 55` this changes nothing.
+- **`QUERY_ENDSTOPS`** says `stepper_x` instead of `x`.
+- **`PID_CALIBRATE`** now gives values about half as large. Your saved values keep working.
+- **Input shapers** of the EI types were redefined. Calibrate again after the test plan.
+- **`PROBE` and `PROBE_ACCURACY`** print heights relative to the bed, not to the probe offset.
+
+## Things that would undo the port
+
+- **"Recover" in Mainsail's update manager**, soft or hard, for Klipper. It may put stock Klipper back. If it happened, run step 4's `ratos-update.sh` again and check the commit.
+- **Updating Klipper by hand** (`git pull` in `~/klipper`).
+
+## Beacon updates
+
+Beacon is not pinned. The port was tested with the version on your printer (`7c71e98`) and with the newest one at that time (`3ccd2e6`). For any later update:
+
+1. Write down the current commit: `git -C ~/beacon rev-parse HEAD`.
+2. Update Beacon alone, never together with Klipper and never before a print.
+3. Repeat test 6 of the test plan from its beginning, with the hand on the power switch.
+
+## Phase correction
+
+Install it only after the whole test plan has passed, including the prints. Otherwise you cannot tell which change caused a problem. No flashing is needed.
+
+```bash
+cd ~ && git clone https://github.com/tetsu97/klipper-phase-correction.git && ./klipper-phase-correction/install.sh --version v0.17.0
+```
+
+The installer asks for the sudo password, links the plugin into `~/klipper/klippy/extras` and adds an entry to `moonraker.conf`. RatOS's updates leave this link alone. v0.17.0 is the version the port was tested with. Add to `printer.cfg`:
+
+```ini
+[phase_correction]
+steppers: stepper_x, dual_carriage, stepper_y, stepper_y1
+accel_chip: adxl345 toolboard_t0
+accel_chip_dual_carriage: adxl345 toolboard_t1
+calibration_margin: 40
+```
+
+```bash
+sudo systemctl restart klipper
+```
+
+Before **every** calibration make the left toolhead active. With the right one active the plugin stops with `Mode=MIRROR is not supported for carriage=0`, before anything moves. A fix for its author is in [phase-correction/](phase-correction/ISSUE.md).
+
+```gcode
+G28
+T0
+PHASE_CORRECTION_CALIBRATE
+```
+
+The plugin moves both carriages by itself, including mirrored diagonal moves for the Y motors. It parks the waiting carriage at the outer end of its range. Keep the hand on the switch the first time. How to verify and save the result is in the [plugin's calibration guide](https://github.com/tetsu97/klipper-phase-correction/blob/main/docs/calibration.md).
+
+## Later updates
+
+The printer now follows the two forks, so new RatOS versions do not arrive by themselves. To take one over:
+
+1. Set the new commits in [fork.conf](fork.conf).
+2. Run `./rebuild.sh`. It stops if a patch does not apply any more or RatOS changed one of the patched files.
+3. Delete `build/reference`, run `tests/run_all.sh`, and explain or fix every difference.
+4. Push both branches from `build/fork/` to the forks. **Never remove an old Klipper commit from its fork:** a printer that has not updated yet still needs the commit it is pinned to. Keep it with a tag.
+5. On the printer, update through Mainsail as usual. Then flash all boards again (step 5) if the Klipper commit changed.
+
+Klipper releases after v0.14.0 will need more work: `corexy_stepper_alloc`, which RatOS's kinematics use, is already gone on Klipper's master branch.
