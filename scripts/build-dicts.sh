@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the MCU data dictionaries for both Klipper versions, using the firmware
-# settings RatOS ships for each board. This also proves the firmware compiles.
+# settings RatOS ships for each board. The compilers are those of Debian 11, as
+# on the printer, so this also proves that the printer can build its firmware.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-command -v arm-none-eabi-gcc >/dev/null || die "arm-none-eabi-gcc is missing (see PLAN.md, section 8)"
+image="$(ratos_image)"
 
 OUT="$BUILD/dict"
 WORK="$BUILD/firmware"
@@ -19,7 +20,8 @@ build_one() {
 		git -C "$UPSTREAM/ratos-configurator" show \
 			"$CONFIGURATOR_COMMIT:configuration/boards/$board/firmware.config" | tr -d '\r' > "$tree/.config"
 	fi
-	if ! { make -C "$tree" olddefconfig && make -C "$tree" -j4; } > "$log" 2>&1; then
+	if ! docker run --rm --network none --user "$(id -u):$(id -g)" -v "$tree:/klipper" -w /klipper \
+		"$image" sh -c 'make olddefconfig && make -j4' > "$log" 2>&1; then
 		printf 'FAILED %s %s, see %s\n' "$version" "$board" "$log"
 		tail -n 5 "$log"
 		return 1

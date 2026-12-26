@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 01:12:36 +0200
+Subject: [PATCH] Calibration: skip carriage modes the firmware refuses
+
+Kalico, older Klipper and RatOS refuse MIRROR for the first carriage. With the
+second carriage active, that mode is tried before the opposite one, and the
+refusal ended the calibration instead of counting as "try the next mode".
+
+diff --git a/phase_correction/measure.py b/phase_correction/measure.py
+index f6c106d..2e03a1f 100644
+--- a/phase_correction/measure.py
++++ b/phase_correction/measure.py
+@@ -836,7 +836,12 @@ class Runner:
+         why = []
+         try:
+             for setup in idex.candidates(self.idex.pairs()):
+-                self.idex.modes(setup)
++                try:
++                    self.idex.modes(setup)
++                except self.printer.command_error as e:
++                    # Kalico and older Klipper: no MIRROR for carriage 0
++                    why.append("%s: %s" % (idex.label(setup), e))
++                    continue
+                 try:
+                     return (motor_vector(kin, name, self.center, members),
+                             setup)
+diff --git a/tests/test_idex.py b/tests/test_idex.py
+index f9038fb..44d989f 100644
+--- a/tests/test_idex.py
++++ b/tests/test_idex.py
+@@ -281,6 +281,37 @@ class HybridVectors(unittest.TestCase):
+             "y0": ("x PRIMARY + u MIRROR", [1, 1, 0])})
+         self.assertEqual(r.idex.restored, 3)
+ 
++    def test_refused_mode_is_skipped(self):
++        # Kalico and older Klipper refuse MIRROR for the first carriage.
++        # With the second one active that mode is tried first.
++        class CommandError(Exception):
++            pass
++
++        class Firmware(FakeIdex):
++            def pairs(self):
++                x, u = super().pairs()[0]
++                return [(u, x)]
++
++            def modes(self, setup):
++                if setup[0][0] == "MIRROR" and setup[0][2].name == "x":
++                    raise CommandError("Mode=MIRROR is not supported for "
++                                       "carriage=0")
++                super().modes(setup)
++        k = HybridKin()
++        r = measure.Runner.__new__(measure.Runner)
++        r.center = np.array(self.C)
++
++        class Obj:
++            command_error = error = CommandError
++
++            def get_kinematics(self):
++                return k
++        r.printer = r.toolhead = r.gcmd = Obj()
++        r.idex = Firmware(k)
++        u, setup = r._motor_vector("y0", ["y0", "y1"])
++        self.assertEqual(idex.label(setup), "x PRIMARY + u MIRROR")
++        self.assertEqual(r.idex.restored, 1)
++
+     def runner(self, k, carriages):
+         r = measure.Runner.__new__(measure.Runner)
+         r.center = np.array(self.C)
