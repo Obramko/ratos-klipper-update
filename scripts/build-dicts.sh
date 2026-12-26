@@ -38,4 +38,7 @@ for board in "${BOARDS[@]}"; do
 done
 failed=0
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-exit "$failed"
+[ "$failed" = 0 ] || exit 1
+for version in old new; do
+	python3 -I "$ROOT/tests/make_beacon_dict.py" "$OUT/$version/btt-ebb42-12.dict" "$OUT/$version/beacon.dict"
+done
