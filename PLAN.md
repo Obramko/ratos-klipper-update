@@ -17,7 +17,7 @@
 - Pin a release tag and record the exact commit.
 - Keep the kinematics name `ratos_hybrid_corexy`, the `[dual_carriage]` section, `SET_DUAL_CARRIAGE` behaviour and the `printer.dual_carriage` keys the macros read. Config and macros stay unchanged.
 - Minimal diff, no cleanup of RatOS code. Existing RatOS bugs are listed, not fixed.
-- No sudo, no system-wide installs, no connection to the printer. No forks and no push to any remote except `origin`, apart from what decision 2 in section 10 allows.
+- No sudo, no system-wide installs, read-only access to the printer to look at and copy files (owner's permission, 2026-12-26), never to change, restart, move or flash anything. No forks and no push to any remote except `origin`, apart from what decision 2 in section 10 allows.
 - Everything in `upstream/` is untrusted: its install and update scripts are never run.
 - Where something is ambiguous, take the conservative option and list it as an open question.
 - Nothing is ever described as tested on hardware.
@@ -50,6 +50,25 @@
 | 6. RatOS-kalico | Confirmed. Structure, risks and rollback approach are reused. |
 | 7. V-Core IDEX report | Confirmed, but weaker than it looks: it was verified after `JOINT=1`, which the plugin documents as a test mode on an IDEX. It does not show that per-carriage calibration works on RatOS. |
 | "The pinned Beacon module" | **There is no pin.** RatOS tracks Beacon with `channel: dev` and no `pinned_commit`. |
+
+### The actual printer
+
+Read over SSH on 2026-12-26, nothing changed. The copies in `./printer/` are gitignored and win over the stock definition.
+
+| Item | Found |
+|---|---|
+| Klipper | `2817b348`, working tree clean, `origin` is Klipper3d, plus a `ratos-fork` remote |
+| RatOS configurator | `20e582a9f` (v2.1.3), the commit audited here |
+| Beacon module | `7c71e98` (2026-04-10), two commits behind the audited one; both later commits are for Kalico. Beacon firmware 2.1.0 |
+| Python | 3.9.2, numpy 1.26.4, scipy 1.11.4, pygam 0.9.1 |
+| MCUs | Octopus, both EBB42 boards, Beacon, **and a host MCU (`[mcu rpi]`) built in July 2024** |
+| `safe_distance` | **55**, not the stock 70 |
+| `[dual_carriage]` | `position_max` and `position_endstop` 558.444, from `CONFIGURE_DC_ENDSTOP` |
+| `[stepper_y]` | `position_max` 533.65 |
+| Drivers | 9 x TMC2209; 16 microsteps on X, Y and Z, 64 on the extruders |
+| Extruders | `rotation_distance: 4.63`, commented in the file as the Orbiter 2 default |
+| Other motion features | `[skew_correction]` with one profile per toolhead; `auto_align_on_mode_change: False` |
+| Not used | `[axis_twist_compensation]`; custom macros with `SET_DUAL_CARRIAGE` or `G28` |
 
 ### Hazards that were not on the list
 
@@ -114,7 +133,7 @@ The migration ends in `git reset --hard`, which fires no git hook. **The MCUs ar
 
 ### Beacon
 
-The current module has compatibility code for the new probe results, `clear_homing_state`, string homing axes and probe sessions, so no patch is expected. Klipper rewrote virtual-endstop homing on 2026-05-25, and Beacon's only later commits concern Kalico. By reading, the new path works. It remains one of the main hardware risks.
+Both the installed (`7c71e98`) and the current module have compatibility code for the new probe results, `clear_homing_state`, string homing axes and probe sessions, so no patch is expected. Klipper rewrote virtual-endstop homing on 2026-05-25, after the installed version was written, and Beacon's later commits concern only Kalico. By reading, the new path works. It remains one of the main hardware risks.
 
 ### Macros and config
 
@@ -159,7 +178,7 @@ Start from the RatOS file and bring over what current upstream `hybrid_corexy.py
 
 ### Known behaviour differences
 
-1. **Range right after `G28 X` becomes stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. With T1 parked at 559.6, T0 is limited to X 489.6 instead of 500. The old value allows 59.6 mm between carriages, below the configured 70. Decision: keep the new behaviour. It should not be noticeable: RatOS's `HOME_X` calls `SET_DUAL_CARRIAGE` right after `G28 X`, before any X move, and both stacks apply `safe_distance` there. Only a bare `G28 X` inside a custom macro would see the difference.
+1. **Range right after `G28 X` can be stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. On this printer the result is the same: with T1 at 558.444 and `safe_distance` 55 the limit is 503.4, above T0's own 500. With the stock 70 it would be 489.6. Decision: keep the new behaviour. RatOS's `HOME_X` also calls `SET_DUAL_CARRIAGE` right after `G28 X`, where both stacks apply `safe_distance`.
 2. **`MODE=INACTIVE` and carriage names** become valid input. RatOS macros use neither.
 3. **Range calculation** was rewritten. For two carriages it looks mathematically equivalent by reading; the differential test has to prove it.
 
@@ -182,6 +201,8 @@ Beacon's firmware is closed and has no published dictionary. Two layers:
 2. If it does, use a test double with Beacon's probe interface, plus unit tests that feed RatOS callbacks both old and new result formats.
 
 ### Differential test
+
+The main run uses the printer's real config. A second run uses `safe_distance: 70`: with 55 a parked carriage never limits the other one, so that run is needed to exercise the limit.
 
 A test-only klippy module runs a script, catches errors, and records a snapshot: toolhead position, axis limits, carriage modes, and commanded and MCU position of every stepper. Batch mode stops at the first G-code error, so refused moves need this wrapper.
 
@@ -259,15 +280,9 @@ Exact test code and signatures are added to each task after the grilling round, 
 sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
 ```
 
-Python will be a local environment in this directory. RatOS-kalico states that RatOS 2.1 images use Python 3.9, so the plan is to match your printer's version. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite can run in Docker, or be skipped because we do not change TypeScript.
+Python will be a local environment in this directory. It will use Python 3.9, as the printer does. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite can run in Docker, or be skipped because we do not change TypeScript.
 
-**Files from the printer, into `./printer/`:** `printer.cfg`, `RatOS.cfg`, the `ratos_generated/` directory if it exists, a recent `klippy.log`, and the output of:
-
-```bash
-git -C ~/klipper remote -v; git -C ~/beacon rev-parse HEAD; ~/klippy-env/bin/python --version; ~/klippy-env/bin/pip freeze
-```
-
-Remove any secrets first. The directory is gitignored. Without these files, the stock definition is used and drivers are assumed to be TMC2209.
+**Files from the printer:** done, see section 1.
 
 **Forks the printer will need** (created by the agent after the offline tests, see decision 2):
 
@@ -285,7 +300,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | Carriage collision from wrong limits or modes | Reference tests, randomized limit comparison, broken-variant checks; first hardware tests with carriages far apart and a hand on the stop |
 | Nozzle hits the bed on the first `G28 Z` or after true zero | Named fields instead of indexes, explicit reset test; the riskiest hardware step |
 | Beacon behaves differently in the new homing path | Cannot be proven offline; early and guarded in TESTPLAN.md |
-| Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and any host MCU in the same session |
+| Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. No RatOS script that updates the host MCU was found, and its install step needs `sudo` on the printer, so UPGRADE.md needs manual steps for it |
 | Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
 | Unpinned Beacon module changes later | Decision 5 |
 | New RatOS release | Patches fail loudly at build time; the printer follows only your fork |
@@ -301,22 +316,20 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 |---|---|---|
 | 1 | How the printer receives the port | Two forks (2026-12-26): Klipper, and the configurator as an overlay on RatOS's built branch |
 | 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags |
-| 3 | Range after `G28 X` | Strict (489.6). Settled from the code: no effect in RatOS's own homing sequence |
+| 3 | Range after `G28 X` | Strict. Settled from the code and the printer's config: no effect with `safe_distance: 55` |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
 | 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
+| 8 | Printer files or stock assumptions | Real files, copied on 2026-12-26 |
 
 **Still open**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 5 | Pin Beacon in our fork | Yes, to the commit we checked |
+| 5 | Pin Beacon in our fork | Yes, to `7c71e98`, the one already running on the printer |
 | 7 | Dictionaries: compile or download | Compile |
-| 8 | Printer files before phase 2 or stock assumptions | Files first |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
 
 ## 11. Open questions
 
-- Does your `origin` in `~/klipper` point at Klipper3d or Rat-OS?
-- Does your config use `axis_twist_compensation`, or any custom macro with `SET_DUAL_CARRIAGE`?
-- Is a host MCU (`klipper_mcu`) in use?
-- Orbiter 2.5 differs from the default Orbiter 2 only in config values as far as this port is concerned. Is that value already in your `printer.cfg`?
+- The extruders are Orbiter 2.5, but the config uses the value labelled as the Orbiter 2 default. This does not affect the port; worth checking when calibrating.
+- `~/klipper/klippy/extras` also contains a link to `linear_movement_vibrations.py` (2023). The config does not load it, so it is left alone.
