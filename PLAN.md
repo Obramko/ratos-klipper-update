@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task by task. Do not start until the owner explicitly starts phase 2.
 
-**Status:** draft for review, 2026-12-26. Nothing has been ported, no klippy has been run, nothing has been tested on hardware.
+**Status:** all decisions made on 2026-12-26, waiting for the owner's explicit start of phase 2. Nothing has been ported, no klippy has been run, nothing has been tested on hardware.
 
 **Goal:** run a RatRig V-Core 4 500 IDEX on a pinned mainline Klipper release with RatOS (configurator, macros, VAOC, IDEX toolshift) still working, so that `klipper-phase-correction` can attach to the step generator.
 
@@ -115,7 +115,7 @@ The V-Core 4 IDEX config needs these: `split_delta_z: 0.001` is below the stock 
 | `beacon_mesh.py` | `_call_probe_finalize` and its callbacks take one argument; three uses of `positions[0][2]` become `.test_z`. |
 | `ratos.py` | `dual_carriage.dc[1].mode` at line 1078 becomes `get_status()['carriage_1']`. |
 | `resonance_generator.py` | `get_point()` returns three values; `prepare_test()` needs `is_z`; `toolhead.cmd_M204` moved to another class, so use `toolhead.set_max_velocities()`. |
-| `z_offset_probe.py` | Smaller than expected: it does not use upstream probe helpers. Only `axis_twist_compensation.get_z_compensation_value()` is gone, and stock RatOS does not configure that section. Leave it and list it, unless your config uses it. |
+| `z_offset_probe.py` | Smaller than expected: it does not use upstream probe helpers. Only `axis_twist_compensation.get_z_compensation_value()` is gone, and neither stock RatOS nor this printer configures that section. Leave it and list it. |
 | `vaoc_led.py` | No change. It calls `led.setup_helper`, which exists in **neither** stack, and nothing loads it. The config uses the stock `[neopixel vaoc_led]`. |
 | `beacon_adaptive_heat_soak.py`, `beacon_user_z_offset.py`, `fastconfig.py`, `gcode_shell_command.py` | No break found by reading. Load test only. |
 
@@ -217,7 +217,7 @@ A test-only klippy module runs a script, catches errors, and records a snapshot:
 | Unhomed Z-hop, motor off | Homed axes afterwards |
 | Bed mesh with synthetic probe data | Mesh matrix |
 
-**Pass criteria:** stepper positions equal within one microstep (0.0125 mm on X and Y at stock settings) and no drift; accept/refuse decisions identical except for the documented stricter range. Every other difference is explained or fixed.
+**Pass criteria:** stepper positions equal within one microstep (0.0125 mm on X and Y at 16 microsteps) and no drift; accept/refuse decisions identical except for the documented stricter range. Every other difference is explained or fixed.
 
 Batch mode takes print time after homing from the wall clock, so step timing is not comparable there. Timing is compared only in runs that set the position with `SET_KINEMATIC_POSITION`.
 
@@ -245,24 +245,97 @@ Real endstops and trigger timing across several USB MCUs; Beacon measurements, c
 
 ## 7. Phase 2 tasks
 
-Each task ends with its own check and commit. Order matters: the reference exists before any port code.
+Work order is fixed: the reference exists before any port code. Every task ends with its check passing, then one commit and a push to `origin`. For each ported module the order is: write the test, see it fail on the unported module, port, see it pass.
 
-- [ ] **Task 1. Workspace and derivation skeleton.** Create `fork.conf`, `scripts/lib.sh`, `scripts/setup-env.sh`, `scripts/fetch-upstreams.sh`. *Check:* clean checkout fetches the exact commits from section 1.
-- [ ] **Task 2. Dictionaries and test config.** Create `scripts/build-dicts.sh`, `tests/config/`. *Check:* the unmodified stack loads the V-Core 4 500 IDEX config in batch mode.
-- [ ] **Task 3. Reference tests.** Create `tests/klippy_extras/difftest.py`, `tests/gcode/`, `tests/run_diff.py`, `tests/reference/`. *Check:* two runs on the old stack give identical references.
-- [ ] **Task 4. Klipper fork.** Create `klipper/patches/0001` to `0006`, `klipper/PROVENANCE.md`, `scripts/build-klipper-fork.sh`. *Check:* rebuild gives the same tree hash twice; Klipper's own klippy tests pass; mesh output equals the old stack for the same input.
-- [ ] **Task 5. Kinematics and IDEX.** Create `configurator/patches/` for `ratos_hybrid_corexy.py` and `ratos_dual_carriage_extras.py`. *Check:* all motion scenarios pass; broken variants fail.
-- [ ] **Task 6. Homing and offsets.** Port `ratos_homing.py`, `named_offsets.py`. *Check:* Z is unhomed after the hop; `M84` raises nothing.
-- [ ] **Task 7. Beacon-related modules.** Port `beacon_true_zero_correction.py`, `beacon_mesh.py`, `ratos.py`. *Check:* same Z values from old and new result formats; true-zero offset cleared after `G28 Z`.
-- [ ] **Task 8. Resonance generator and load test of the rest.** *Check:* oscillation test produces the same moves; every module loads.
-- [ ] **Task 9. Update pipeline.** Patch `klipper-fork-migration.sh` and `moonraker.conf`; create `scripts/build-configurator-fork.sh`. *Check:* the migration logic, run in a disposable directory against local repositories, handles every origin and the way back to stock; shellcheck passes.
-- [ ] **Task 10. Phase correction.** *Check:* section 6; any plugin change only as a separate patch and issue text.
-- [ ] **Task 11. Existing test suites.** Klipper, RatOS vitest, plugin. *Check:* results recorded, including failures that already exist upstream.
-- [ ] **Task 12. Documentation and one-command rebuild.** `rebuild.sh`, `UPGRADE.md`, `ROLLBACK.md`, `TESTPLAN.md`, `RISKS.md`, final report.
+### Shared interfaces
 
-Exact test code and signatures are added to each task after the grilling round, because several depend on decisions in section 10.
+- `fork.conf`: shell variables `KLIPPER_TAG`, `KLIPPER_COMMIT`, `RATOS_KLIPPER_COMMIT`, `CONFIGURATOR_COMMIT` (deployment branch), `BEACON_COMMIT`, `KLIPPER_FORK_URL`, `KLIPPER_FORK_BRANCH`, `CONFIGURATOR_FORK_URL`, `CONFIGURATOR_FORK_BRANCH`. Nothing else in the repo repeats these values.
+- `build/old/` and `build/new/` (gitignored): each holds `klipper/`, `configurator/`, `beacon/` and `dict/`, with modules linked into `klipper/klippy` the way RatOS links them.
+- `tests/klippy_extras/difftest.py`: config section `[difftest]` with `scenario` (JSON list of `{"name", "gcode"}`) and `output`; command `DIFFTEST_RUN`. It runs each step, catches a refused command, and writes one snapshot per step: `name`, `error` (text or null), `position`, `axis_minimum`, `axis_maximum`, `homed_axes`, `carriage_0`, `carriage_1`, and per stepper `commanded` and `mcu`.
+- `tests/stack.py`: `run_scenario(stack: str, config: Path, steps: list[dict]) -> list[dict]`, where `stack` is `"old"` or `"new"`.
+- `tests/compare.py`: `compare(old: list[dict], new: list[dict], tolerance_steps: int = 1) -> list[str]`; an empty list means equal. Accepted differences are listed by scenario and step name in `tests/accepted.json`, each with a reason.
+
+### Task 1. Workspace
+
+- [ ] Create `fork.conf`, `scripts/lib.sh`, `scripts/setup-env.sh` (Python 3.9 in `.venv/`, Klipper's and RatOS's pinned requirements), `scripts/fetch-upstreams.sh` (fills `build/old` and `build/new`).
+- [ ] *Check:* from an empty `build/`, `git rev-parse HEAD` in every tree equals `fork.conf`; numpy, scipy and pygam versions equal the printer's.
+
+### Task 2. Dictionaries and a config that loads
+
+- [ ] Create `scripts/build-dicts.sh`: Octopus and EBB42 from RatOS's `firmware.config`, host MCU from Klipper's Linux target, for both Klipper versions.
+- [ ] Create `tests/config/` from the printer's config, without serial paths, logins and saved Beacon model data, plus a variant with `safe_distance: 70`.
+- [ ] Try real `beacon.py` with a synthetic dictionary. If it cannot start in batch mode, write the test double `tests/klippy_extras/beacon.py` and record that in `RISKS.md`.
+- [ ] *Check:* the unmodified old stack reaches ready and exits without an error.
+
+### Task 3. Reference from the old stack
+
+- [ ] Create `difftest.py`, `stack.py`, `compare.py`, and the scenarios from section 6 in `tests/scenarios/`.
+- [ ] Record `tests/reference/*.json`. *Check:* two recordings are identical; `compare()` reports a stepper moved by two steps, a changed limit and a missing refusal (`tests/test_compare.py`).
+
+### Task 4. Klipper fork
+
+- [ ] Create `klipper/patches/0001` to `0006`, `klipper/PROVENANCE.md` (every conflict and its resolution), `scripts/build-klipper-fork.sh`.
+- [ ] `tests/test_bed_mesh.py`: `test_same_matrix_as_old_stack`, `test_split_delta_z_0_001_is_accepted`, `test_log_points_false_is_accepted`.
+- [ ] *Check:* two rebuilds give the same tree hash; Klipper's `scripts/test_klippy.py` gives the same result as pristine v0.14.0.
+
+### Task 5. Kinematics and IDEX
+
+- [ ] Port `ratos_hybrid_corexy.py` with `class RatOSDualCarriages(idex_modes.DualCarriages)`, and `ratos_dual_carriage_extras.py`, as patches in `configurator/patches/`.
+- [ ] `tests/test_idex.py`, on the new stack unless stated:
+  - `test_scenarios_match_reference` (all motion scenarios, both `safe_distance` values)
+  - `test_copy_from_t1_primary_makes_carriage_0_primary`
+  - `test_copy_on_carriage_0_is_refused` (same message as the old stack)
+  - `test_copy_with_x_unhomed_changes_no_mode`
+  - `test_limits_match_old_stack_randomized` (fixed seed, at least 1000 states)
+  - `test_error_inside_toolchange_then_g28` (modes and limits as on the old stack)
+  - `test_home_again_with_t1_active` (carriage order and directions as on the old stack)
+  - `test_limits_follow_changed_position_max`
+- [ ] *Check:* all pass; without the carriage 0 switch, and with a wrong `inverted` sign, the matching tests fail.
+
+### Task 6. Homing and offsets
+
+- [ ] Port `ratos_homing.py` and `named_offsets.py`.
+- [ ] `tests/test_homing_offsets.py`: `test_z_is_unhomed_after_hop`, `test_motor_off_resets_offsets_without_error`, `test_named_offset_moves_match_reference`.
+
+### Task 7. Beacon-related modules
+
+- [ ] Port `beacon_true_zero_correction.py`, `beacon_mesh.py`, `ratos.py`.
+- [ ] `tests/test_beacon_modules.py`: `test_proximity_z_subtracts_offset_once`, `test_contact_z_equals_old_format`, `test_true_zero_cleared_after_g28_z`, `test_true_zero_kept_after_g28_x`, `test_active_toolhead_detection`.
+- [ ] *Check:* all pass with the installed Beacon commit and with the newest one; with `bed_z` in place of `test_z` the first test fails.
+
+### Task 8. Resonance generator and the rest
+
+- [ ] Port `resonance_generator.py`. `tests/test_resonance.py`: `test_same_moves_as_reference`, `test_acceleration_limit_restored`.
+- [ ] *Check:* every `[section]` of the printer's config loads on the new stack, and no ready or status handler trips v0.14.0's "reactor pause disabled" guard.
+
+### Task 9. Update pipeline
+
+- [ ] Patch `klipper-fork-migration.sh` and `moonraker.conf`; create `scripts/build-configurator-fork.sh`, which stops if a patched file differs between RatOS's source and deployment branches.
+- [ ] `tests/test_migration.sh`, in a disposable directory with local repositories: `origin` at Klipper3d, at Rat-OS and at our fork; local changes present; a second run changes nothing; return to stock. The untouched script must fail the "our fork" case.
+- [ ] Read how Moonraker picks up a changed `origin` and `primary_branch`, and write the exact switch-over steps into `UPGRADE.md`, so that new modules never run on old Klipper.
+
+### Task 10. Phase correction
+
+- [ ] Load the plugin on the new stack, run its unit tests and `run_platform.sh`.
+- [ ] `tests/test_phase_correction.py`: `test_mode_found_for_each_motor_group_t0_active`, `test_t1_active_behaviour` (records what happens).
+- [ ] If T1 fails as expected, write `phase-correction/` with a patch and issue text. Nothing is sent to the author.
+
+### Task 11. Existing test suites
+
+- [ ] Klipper's klippy tests, RatOS's vitest suite in a Node 20 container, the plugin's tests; each on pristine and patched sources, so that existing failures are not blamed on the port.
+
+### Task 12. Documentation, one-command rebuild, forks
+
+- [ ] Create `rebuild.sh` (fetch, build both forks, run all tests), `UPGRADE.md`, `ROLLBACK.md`, `TESTPLAN.md`, `RISKS.md`.
+- [ ] *Check:* `rebuild.sh` passes from a clean clone.
+- [ ] An independent reviewer with no prior context checks the kinematics, homing and probe patches against the old code.
+- [ ] Only then create and push the two forks as decision 2 allows, and write the final report.
+
+**Execution:** one agent works through the tasks in this session, because they build on each other; the independent review in task 12 comes before anything reaches the forks.
 
 ### Review focus
+
+Each line is covered by a named test in task 5 (1 to 4) or task 9 (5).
 
 1. A tool change interrupted by an error: carriage modes must stay consistent and the next `G28` must be safe.
 2. `position_max` changed by `CONFIGURE_DC_ENDSTOP` or `INCREASE_Y_MAX`: limits must follow the changed values.
@@ -276,7 +349,7 @@ Exact test code and signatures are added to each task after the grilling round, 
 
 **Tools to install:** done. The firmware compiler is `arm-none-eabi-gcc` 14.2. The printer's current firmware was built with version 8.3.1, so a successful build here does not prove that the printer's own older compiler accepts v0.14.0. UPGRADE.md needs a build step on the printer before anything is flashed.
 
-Python will be a local environment in this directory. It will use Python 3.9, as the printer does. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite can run in Docker, or be skipped because we do not change TypeScript.
+Python will be a local environment in this directory. It will use Python 3.9, as the printer does. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite runs in Docker.
 
 **Files from the printer:** done, see section 1.
 
@@ -304,9 +377,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 
 ---
 
-## 10. Decisions needed
-
-**Decided**
+## 10. Decisions
 
 | # | Decision | Outcome |
 |---|---|---|
@@ -318,12 +389,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
 | 7 | MCU dictionaries | Compiled locally. `arm-none-eabi-gcc` 14.2 was installed by the owner on 2026-12-26 |
 | 8 | Printer files or stock assumptions | Real files, copied on 2026-12-26 |
-
-**Still open**
-
-| # | Decision | Recommendation |
-|---|---|---|
-| 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
+| 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan, including the first print (owner's choice, 2026-12-26) |
 
 ## 11. Open questions
 
