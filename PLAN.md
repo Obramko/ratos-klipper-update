@@ -159,7 +159,7 @@ Start from the RatOS file and bring over what current upstream `hybrid_corexy.py
 
 ### Known behaviour differences
 
-1. **Range right after `G28 X` becomes stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. With T1 parked at 559.6, T0 is limited to X 489.6 instead of 500. The old value allows 59.6 mm between carriages, below the configured 70. Proposal: keep the new behaviour.
+1. **Range right after `G28 X` becomes stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. With T1 parked at 559.6, T0 is limited to X 489.6 instead of 500. The old value allows 59.6 mm between carriages, below the configured 70. Decision: keep the new behaviour. It should not be noticeable: RatOS's `HOME_X` calls `SET_DUAL_CARRIAGE` right after `G28 X`, before any X move, and both stacks apply `safe_distance` there. Only a bare `G28 X` inside a custom macro would see the difference.
 2. **`MODE=INACTIVE` and carriage names** become valid input. RatOS macros use neither.
 3. **Range calculation** was rewritten. For two carriages it looks mathematically equivalent by reading; the differential test has to prove it.
 
@@ -214,7 +214,7 @@ No fix without a known root cause:
 
 - Load `[phase_correction]` on the port in batch mode, then run the plugin's unit tests and `run_platform.sh`.
 - Check that a carriage mode is found for `stepper_x`, `dual_carriage` and `stepper_y` + `stepper_y1`.
-- **Expected problem:** with T1 active, the plugin tries "`dual_carriage` PRIMARY + `x` MIRROR" before the opposite combination. Our subclass refuses MIRROR on carriage 0, as RatOS does today, and by reading this aborts the calibration. With T0 active it should work. This will be tested and, if confirmed, written up as a separate patch and issue text for the author.
+- **Expected problem:** with T1 active, the plugin tries "`dual_carriage` PRIMARY + `x` MIRROR" before the opposite combination. Our subclass refuses MIRROR on carriage 0, as RatOS does today, and by reading this aborts the calibration: `_motor_vector()` changes modes outside its inner `try`, so the refusal is not treated as "try the next mode". With T0 active the working combination comes first, so calibration should work. This will be tested and, if confirmed, written up as a separate patch and issue text for the author.
 
 ### What offline tests cannot cover
 
@@ -301,15 +301,15 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 |---|---|---|
 | 1 | How the printer receives the port | Two forks (2026-12-26): Klipper, and the configurator as an overlay on RatOS's built branch |
 | 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags |
+| 3 | Range after `G28 X` | Strict (489.6). Settled from the code: no effect in RatOS's own homing sequence |
+| 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
+| 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
 
 **Still open**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 3 | Range after `G28 X`: strict (489.6) or old (500) | Strict |
-| 4 | COPY/MIRROR on carriage 0 | Keep refusing; calibrate with T0 active |
 | 5 | Pin Beacon in our fork | Yes, to the commit we checked |
-| 6 | Preserve RatOS bugs we find | Yes, list them only |
 | 7 | Dictionaries: compile or download | Compile |
 | 8 | Printer files before phase 2 or stock assumptions | Files first |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
