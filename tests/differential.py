@@ -60,7 +60,7 @@ def check(case, which="new"):
     except stack.KlippyFailed as failure:
         return case, [str(failure)[-3000:]], 0
     found = compare(reference["steps"], result, accepted=load_accepted(),
-                    config=name)
+                    config=name, probed=key in ("probing", "printing"))
     found += ["log: " + line for line in log_problems(log)
               if line not in reference["log"]]
     return case, found, len(result)

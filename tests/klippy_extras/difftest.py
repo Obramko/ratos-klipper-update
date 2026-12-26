@@ -17,8 +17,10 @@ class SimulatedBeacon:
     """Beacon without hardware, over a bed with a fixed, smooth height map.
 
     The bed starts tilted and follows the individual Z motors, so that
-    Z_TILT_ADJUST has something to correct.
+    Z_TILT_ADJUST has something to correct. Its place depends on the steps
+    the motors took, not on what klippy calls Z=0.
     """
+    START_GAP = 30.  # between nozzle and bed at power on
     SAMPLE_RATE = 1000.
     TEMPERATURE = 40.
     TILT = (0., .3, -.2)
@@ -38,50 +40,76 @@ class SimulatedBeacon:
             lambda cls, beacon: None)
         module.BeaconTempModelBuilder.build_with_nvm = (
             lambda self, beacon: None)
-        # In batch mode a probing move always runs to its end and reports a
+        # In batch mode a homing move always runs to its end and reports a
         # trigger there. Let it end where the real probe would trigger.
         homing = importlib.import_module('extras.homing')
         orig_move = homing.HomingMove.homing_move
 
         def homing_move(self, movepos, speed, probe_pos=False, *args, **kw):
+            above = sim.above_trigger(self.endstops[0][0], movepos)
+            if above is None:
+                return orig_move(self, movepos, speed, probe_pos, *args, **kw)
+            # Rename the start, so that the requested end is the trigger point
+            shift_z(self.toolhead, above)
+            result = orig_move(self, movepos, speed, probe_pos, *args, **kw)
             if probe_pos:
-                movepos = sim.end_at_trigger(self.endstops[0][0], movepos)
-            return orig_move(self, movepos, speed, probe_pos, *args, **kw)
+                shift_z(self.toolhead, -above)
+                result = result[:2] + [result[2] - above] + result[3:]
+            return result
+
+        def shift_z(toolhead, distance):
+            toolhead.flush_step_generation()
+            pos = list(toolhead.get_position())
+            pos[2] += distance
+            toolhead.set_position(pos)
         homing.HomingMove.homing_move = homing_move
 
-    def end_at_trigger(self, endstop, movepos):
+    def above_trigger(self, endstop, movepos):
+        """How far above the end of the move the probe triggers."""
         beacon = getattr(endstop, "beacon", None)
         if beacon is None:
-            return movepos
+            return None
         x, y, z = movepos[:3]
         if isinstance(endstop, self.module.BeaconContactEndstopWrapper):
-            trigger = self.bed(x, y) + self.contact_offset
+            above = self.gap(x, y, z) - self.contact_offset
         else:
-            trigger = (self.bed(x + beacon.x_offset, y + beacon.y_offset)
-                       + beacon.trigger_distance)
-        if trigger < z:
+            above = (self.gap(x + beacon.x_offset, y + beacon.y_offset, z)
+                     - self.trigger_gap(beacon))
+        if above > 0.:
             raise self.printer.command_error(
                 "No trigger on probe after full movement")
-        return list(movepos[:2]) + [trigger] + list(movepos[3:])
+        return above
 
-    def bed(self, x, y):
+    def trigger_gap(self, beacon):
+        """The gap where Beacon's current model sees trigger_distance."""
+        low, high = 0., 10.
+        while high - low > 1e-9:
+            middle = .5 * (low + high)
+            freq = self.frequency(beacon, middle)
+            if (beacon.freq_to_dist(freq, self.TEMPERATURE)
+                    < beacon.trigger_distance):
+                low = middle
+            else:
+                high = middle
+        return low
+
+    def gap(self, x, y, z):
+        """Real distance from the nozzle to the bed when klippy is at x,y,z."""
         height = .1 * math.sin(x / 97.) * math.cos(y / 83.)
-        z_tilt = self.printer.lookup_object("z_tilt", None)
+        z_tilt = self.printer.lookup_object("z_tilt")
         kin = self.printer.lookup_object("toolhead").get_kinematics()
         motors = [s for s in kin.get_steppers()
                   if s.get_name().startswith("stepper_z")]
-        if z_tilt is None or len(motors) != 3:
-            return height
-        base = motors[0].get_mcu_position()
-        gaps = [(m.get_mcu_position() - base) * m.get_step_dist() + tilt
-                for m, tilt in zip(motors, self.TILT)]
+        z0, z1, z2 = [m.get_commanded_position() + m._mcu_position_offset
+                      + tilt for m, tilt in zip(motors, self.TILT)]
         # Plane through the three motor positions (barycentric coordinates)
         (x0, y0), (x1, y1), (x2, y2) = z_tilt.z_positions
         det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
         w0 = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / det
         w1 = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / det
-        gap = w0 * gaps[0] + w1 * gaps[1] + (1. - w0 - w1) * gaps[2]
-        return height - gap
+        plane = w0 * z0 + w1 * z1 + (1. - w0 - w1) * z2
+        return (self.START_GAP + plane - height
+                + z - motors[0].get_commanded_position())
 
     def frequency(self, beacon, dist):
         """The coil's response: the printer's original calibration, extended
@@ -104,7 +132,7 @@ class SimulatedBeacon:
     def sample(self, beacon, time):
         pos = list(beacon._get_position_at_time(time))
         x, y = pos[0] + beacon.x_offset, pos[1] + beacon.y_offset
-        freq = self.frequency(beacon, pos[2] - self.bed(x, y))
+        freq = self.frequency(beacon, self.gap(x, y, pos[2]))
         dist = beacon.freq_to_dist(freq, self.TEMPERATURE)
         count = beacon.freq_to_count(freq)
         sample = {"temp": self.TEMPERATURE, "time": time, "pos": pos,
@@ -230,6 +258,7 @@ class DiffTest:
             'carriage_1': dc_status.get('carriage_1'),
             'active_extruder': toolhead.get_extruder().get_name(),
             'steppers': steppers,
+            'gap': self.beacon and self.beacon.gap(*toolhead.get_position()[:3]),
         }
 
     def _travel(self, name, stepper):

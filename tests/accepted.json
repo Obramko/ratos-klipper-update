@@ -1,1 +1,15 @@
-[]
+[
+ {
+  "step": "*", "field": "responses.+", "new": "// probe at * is z=*",
+  "reason": "Klipper v0.14.0 homes Z with ordinary probe attempts (extras/homing.py, _do_home_z_via_probe) and Beacon reports each one on the console. The nozzle ends at the same distance from the bed, see 'gap'."
+ },
+ {
+  "step": "*", "field": "responses.-", "old": "// Generating new points...",
+  "reason": "Klipper v0.14.0 no longer prints this when a mesh gets new points (extras/bed_mesh.py)."
+ },
+ {
+  "step": "*", "field": "responses.*",
+  "old": "// Sampled * total points over 1 runs", "new": "// Sampled * total points over 1 runs",
+  "reason": "Number of raw Beacon samples in a scan. The simulated stream has 1 sample per ms, and the new Klipper leaves 20 ms less around the scan moves. The meshes themselves agree."
+ }
+]
