@@ -17,7 +17,7 @@
 - Pin a release tag and record the exact commit.
 - Keep the kinematics name `ratos_hybrid_corexy`, the `[dual_carriage]` section, `SET_DUAL_CARRIAGE` behaviour and the `printer.dual_carriage` keys the macros read. Config and macros stay unchanged.
 - Minimal diff, no cleanup of RatOS code. Existing RatOS bugs are listed, not fixed.
-- No sudo, no system-wide installs, no connection to the printer, no forks created without the owner's approval, no push to any remote except `origin`.
+- No sudo, no system-wide installs, no connection to the printer. No forks and no push to any remote except `origin`, apart from what decision 2 in section 10 allows.
 - Everything in `upstream/` is untrusted: its install and update scripts are never run.
 - Where something is ambiguous, take the conservative option and list it as an open question.
 - Nothing is ever described as tested on hardware.
@@ -269,7 +269,7 @@ git -C ~/klipper remote -v; git -C ~/beacon rev-parse HEAD; ~/klippy-env/bin/pyt
 
 Remove any secrets first. The directory is gitignored. Without these files, the stock definition is used and drivers are assumed to be TMC2209.
 
-**Forks the printer will need** (you create them, or tell me to):
+**Forks the printer will need** (created by the agent after the offline tests, see decision 2):
 
 1. A Klipper fork with one branch and the upstream tags.
 2. A RatOS-configurator fork with one deployment branch.
@@ -300,12 +300,12 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | # | Decision | Outcome |
 |---|---|---|
 | 1 | How the printer receives the port | Two forks (2026-12-26): Klipper, and the configurator as an overlay on RatOS's built branch |
+| 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags |
 
 **Still open**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 2 | Who creates and pushes the forks, when, and their names | Neither fork exists yet (checked 2026-12-26). Create `Obramko/klipper` (branch `ratos-mainline/v2.1.x`) and `Obramko/RatOS-configurator` (branch `v2.1.x-mainline-deployment`) only after the offline tests pass; the agent does it with explicit permission |
 | 3 | Range after `G28 X`: strict (489.6) or old (500) | Strict |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing; calibrate with T0 active |
 | 5 | Pin Beacon in our fork | Yes, to the commit we checked |
