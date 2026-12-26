@@ -5,7 +5,8 @@
 # the parts of Beacon that need real hardware with a fixed simulated bed.
 # It must not contain anything that depends on which stack it runs in, except
 # where the two Klipper versions keep the same value in different places.
-import importlib, json, logging, math
+import importlib, json, math, random, traceback
+import numpy as np
 
 # Delayed g-code in the RatOS config fires up to two seconds after startup
 STARTUP_DELAY = 3.5
@@ -13,14 +14,20 @@ HISTORY = 100000.
 
 
 class SimulatedBeacon:
-    """Beacon without hardware: a rigid bed with a fixed, smooth height map."""
+    """Beacon without hardware, over a bed with a fixed, smooth height map.
+
+    The bed starts tilted and follows the individual Z motors, so that
+    Z_TILT_ADJUST has something to correct.
+    """
     SAMPLE_RATE = 1000.
     TEMPERATURE = 40.
+    TILT = (0., .3, -.2)
 
     def __init__(self, printer, module):
         self.printer = printer
         self.module = module
-        self.contact_height = 0.
+        self.contact_offset = .02
+        self.response = None
         sim = self
         probe = module.BeaconProbe
         probe._check_mcu_version = lambda self: ""
@@ -31,50 +38,74 @@ class SimulatedBeacon:
             lambda cls, beacon: None)
         module.BeaconTempModelBuilder.build_with_nvm = (
             lambda self, beacon: None)
-        contact = module.BeaconContactEndstopWrapper
-        orig_start, orig_wait = contact.home_start, contact.home_wait
+        # In batch mode a probing move always runs to its end and reports a
+        # trigger there. Let it end where the real probe would trigger.
+        homing = importlib.import_module('extras.homing')
+        orig_move = homing.HomingMove.homing_move
 
-        def home_start(self, print_time, *args, **kwargs):
-            self._sim_start = print_time
-            return orig_start(self, print_time, *args, **kwargs)
+        def homing_move(self, movepos, speed, probe_pos=False, *args, **kw):
+            if probe_pos:
+                movepos = sim.end_at_trigger(self.endstops[0][0], movepos)
+            return orig_move(self, movepos, speed, probe_pos, *args, **kw)
+        homing.HomingMove.homing_move = homing_move
 
-        def home_wait(self, home_end_time):
-            orig_wait(self, home_end_time)
-            return sim.contact_time(self.beacon, self._sim_start,
-                                    home_end_time)
-        contact.home_start, contact.home_wait = home_start, home_wait
+    def end_at_trigger(self, endstop, movepos):
+        beacon = getattr(endstop, "beacon", None)
+        if beacon is None:
+            return movepos
+        x, y, z = movepos[:3]
+        if isinstance(endstop, self.module.BeaconContactEndstopWrapper):
+            trigger = self.bed(x, y) + self.contact_offset
+        else:
+            trigger = (self.bed(x + beacon.x_offset, y + beacon.y_offset)
+                       + beacon.trigger_distance)
+        if trigger < z:
+            raise self.printer.command_error(
+                "No trigger on probe after full movement")
+        return list(movepos[:2]) + [trigger] + list(movepos[3:])
 
     def bed(self, x, y):
-        return .1 * math.sin(x / 97.) * math.cos(y / 83.)
+        height = .1 * math.sin(x / 97.) * math.cos(y / 83.)
+        z_tilt = self.printer.lookup_object("z_tilt", None)
+        kin = self.printer.lookup_object("toolhead").get_kinematics()
+        motors = [s for s in kin.get_steppers()
+                  if s.get_name().startswith("stepper_z")]
+        if z_tilt is None or len(motors) != 3:
+            return height
+        base = motors[0].get_mcu_position()
+        gaps = [(m.get_mcu_position() - base) * m.get_step_dist() + tilt
+                for m, tilt in zip(motors, self.TILT)]
+        # Plane through the three motor positions (barycentric coordinates)
+        (x0, y0), (x1, y1), (x2, y2) = z_tilt.z_positions
+        det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        w0 = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / det
+        w1 = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / det
+        gap = w0 * gaps[0] + w1 * gaps[1] + (1. - w0 - w1) * gaps[2]
+        return height - gap
 
-    def contact_time(self, beacon, start, end):
-        def above(t):
-            x, y, z = beacon._get_position_at_time(t)[:3]
-            return z - self.contact_height - self.bed(x, y) > 0.
-        if above(end) or not above(start):
-            return 0.
-        for i in range(60):
-            mid = .5 * (start + end)
-            if above(mid):
-                start = mid
-            else:
-                end = mid
-        return end
+    def frequency(self, beacon, dist):
+        """The coil's response: the printer's original calibration, extended
+        in straight lines beyond its range. Later calibrations measure it."""
+        if self.response is None:
+            model = beacon.models[beacon.default_model_name]
+            dists = np.linspace(model.min_z, model.max_z, 2000)
+            self.response = dists, np.array(
+                [1. / model.dist_to_freq_raw(d) for d in dists[:-1]]
+                + [1. / model.dist_to_freq_raw(dists[-1] - 1e-6)])
+        dists, periods = self.response
+        if dist < dists[0]:
+            slope = (periods[1] - periods[0]) / (dists[1] - dists[0])
+            return 1. / (periods[0] + slope * (dist - dists[0]))
+        if dist > dists[-1]:
+            slope = (periods[-2] - periods[-3]) / (dists[-2] - dists[-3])
+            return 1. / (periods[-1] + slope * (dist - dists[-1]))
+        return float(1. / np.interp(dist, dists, periods))
 
     def sample(self, beacon, time):
         pos = list(beacon._get_position_at_time(time))
         x, y = pos[0] + beacon.x_offset, pos[1] + beacon.y_offset
-        dist = pos[2] - self.bed(x, y)
-        model = beacon.model
-        freq = 0.
-        if model is None:
-            dist = None
-        elif dist > model.max_z:
-            dist, freq = float("inf"), 1. / model.poly.domain[1]
-        elif dist < model.min_z:
-            dist, freq = float("-inf"), 1. / model.poly.domain[0]
-        else:
-            freq = beacon.dist_to_freq(dist, self.TEMPERATURE)
+        freq = self.frequency(beacon, pos[2] - self.bed(x, y))
+        dist = beacon.freq_to_dist(freq, self.TEMPERATURE)
         count = beacon.freq_to_count(freq)
         sample = {"temp": self.TEMPERATURE, "time": time, "pos": pos,
                   "clock": beacon._mcu.print_time_to_clock(time),
@@ -151,6 +182,15 @@ class DiffTest:
             module = importlib.import_module('extras.beacon')
             self.beacon = SimulatedBeacon(self.printer, module)
 
+        self.printer.register_event_handler('klippy:ready', self._ready)
+
+    def _ready(self):
+        # Sensors never report offline; pretend filament is loaded
+        for name, sensor in self.printer.lookup_objects():
+            helper = getattr(sensor, 'runout_helper', None)
+            if helper is not None:
+                helper.filament_present = True
+
     def _steppers(self):
         kin = self.printer.lookup_object('toolhead').get_kinematics()
         steppers = {s.get_name(): s for s in kin.get_steppers()}
@@ -210,14 +250,31 @@ class DiffTest:
             end = data[count - 1].first_clock
 
     def cmd_DIFFTEST_RUN(self, gcmd):
+        try:
+            self._run()
+        except Exception:
+            # klippy's log writer may not get to it before exit
+            traceback.print_exc()
+            raise
+
+    def _run(self):
         # Let startup macros finish first; they need the g-code mutex
         mutex = self.gcode.get_mutex()
         mutex.unlock()
         self.reactor.pause(self.reactor.monotonic() + STARTUP_DELAY)
         mutex.lock()
+        # With file input klippy exits after a failed command, and SAVE_CONFIG
+        # restarts it. Both are part of the scenarios, so keep going until the
+        # end of the file.
+        request_exit = self.printer.request_exit
+        self.printer.request_exit = (
+            lambda result: request_exit(result) if result == 'exit' else None)
         results = [self.snapshot('startup', None)]
         for step in self.scenario:
             error = None
+            # RatOS spreads its contact points at random
+            random.seed(1)
+            np.random.seed(1)
             del self.responses[:]
             try:
                 if 'call' in step:
