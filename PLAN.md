@@ -200,6 +200,16 @@ A test-only klippy module runs a script, catches errors, and records a snapshot:
 
 Batch mode takes print time after homing from the wall clock, so step timing is not comparable there. Timing is compared only in runs that set the position with `SET_KINEMATIC_POSITION`.
 
+### Handling a difference or a failing test
+
+No fix without a known root cause:
+
+1. Reproduce the difference with the smallest G-code or input that shows it.
+2. Trace it to the line where the two stacks diverge, and write the cause down.
+3. Add a test that fails because of that cause, then make one fix.
+4. Never widen a tolerance or change a reference to make a test pass. A reference changes only when the new behaviour is an accepted, documented difference (section 5).
+5. After three failed fixes for the same problem, stop and reconsider the approach instead of trying a fourth.
+
 ### Phase correction
 
 - Load `[phase_correction]` on the port in batch mode, then run the plugin's unit tests and `run_platform.sh`.
@@ -285,10 +295,17 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 
 ## 10. Decisions needed
 
+**Decided**
+
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | How the printer receives the port | Two forks (2026-12-26): Klipper, and the configurator as an overlay on RatOS's built branch |
+
+**Still open**
+
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | How the printer receives the port | Two forks, with the configurator as an overlay on RatOS's built branch |
-| 2 | Who creates the forks, and their names | You create them; branch names distinct from RatOS's |
+| 2 | Who creates and pushes the forks, when, and their names | Neither fork exists yet (checked 2026-12-26). Create `Obramko/klipper` (branch `ratos-mainline/v2.1.x`) and `Obramko/RatOS-configurator` (branch `v2.1.x-mainline-deployment`) only after the offline tests pass; the agent does it with explicit permission |
 | 3 | Range after `G28 X`: strict (489.6) or old (500) | Strict |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing; calibrate with T0 active |
 | 5 | Pin Beacon in our fork | Yes, to the commit we checked |
