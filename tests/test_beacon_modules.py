@@ -83,6 +83,18 @@ class BeaconModulesTest(unittest.TestCase):
                 found.append(re.findall(r"nozzle_tip_dia: ([\d.]+)", body))
             self.assertEqual(found, [[size]] * 2)
 
+    def test_probe_clean_steps_by_the_active_nozzle(self):
+        extra = "[extruder1]\nnozzle_diameter: 0.8\n"
+        for select, spacing in (("G4 P1", 1.),
+                                ("SET_DUAL_CARRIAGE CARRIAGE=1", 2.)):
+            old, new, found = both(OWNER, steps(
+                "G28", select, "BEACON_PROBE_CLEAN X=350 Y=250 COUNT=3"),
+                extra)
+            self.assertEqual(found, [])
+            self.assertIsNone(new[-1]["error"])
+            self.assertAlmostEqual(new[-1]["position"][0],
+                                   350. + 2 * spacing, 5)
+
     def test_zero_reference_can_be_moved(self):
         old, new, found = both(OWNER, watch(
             "G28", "BED_MESH_CALIBRATE PROFILE=p",
