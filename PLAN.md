@@ -302,7 +302,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | Beacon behaves differently in the new homing path | Cannot be proven offline; early and guarded in TESTPLAN.md |
 | Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. No RatOS script that updates the host MCU was found, and its install step needs `sudo` on the printer, so UPGRADE.md needs manual steps for it |
 | Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
-| Unpinned Beacon module changes later | Decision 5 |
+| Beacon is not pinned, so an ordinary update can bring a version nobody tested with this port | Offline tests run against both the installed `7c71e98` and the newest commit at that time. UPGRADE.md: record the Beacon commit before upgrading, do not update Beacon together with Klipper or before a print, and repeat the guarded `G28 Z` test after each Beacon update. ROLLBACK.md: how to return to the recorded commit |
 | New RatOS release | Patches fail loudly at build time; the printer follows only your fork |
 | Next Klipper release | `corexy_stepper_alloc` is already gone on master; described in the docs |
 
@@ -318,6 +318,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags |
 | 3 | Range after `G28 X` | Strict. Settled from the code and the printer's config: no effect with `safe_distance: 55` |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
+| 5 | Beacon version | Not pinned: it keeps following upstream, as in stock RatOS (owner's choice, 2026-12-26) |
 | 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
 | 8 | Printer files or stock assumptions | Real files, copied on 2026-12-26 |
 
@@ -325,7 +326,6 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 5 | Pin Beacon in our fork | Yes, to `7c71e98`, the one already running on the printer |
 | 7 | Dictionaries: compile or download | Compile |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
 
