@@ -274,11 +274,7 @@ Exact test code and signatures are added to each task after the grilling round, 
 
 ## 8. What I need from you
 
-**Tools to install** (dictionaries and firmware build):
-
-```bash
-sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
-```
+**Tools to install:** done. The firmware compiler is `arm-none-eabi-gcc` 14.2. The printer's current firmware was built with version 8.3.1, so a successful build here does not prove that the printer's own older compiler accepts v0.14.0. UPGRADE.md needs a build step on the printer before anything is flashed.
 
 Python will be a local environment in this directory. It will use Python 3.9, as the printer does. RatOS's vitest suite wants Node 20 and this machine has 16.20.2; that suite can run in Docker, or be skipped because we do not change TypeScript.
 
@@ -320,13 +316,13 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
 | 5 | Beacon version | Not pinned: it keeps following upstream, as in stock RatOS (owner's choice, 2026-12-26) |
 | 6 | RatOS bugs we find | List, do not fix. Follows from the brief: no cleanup |
+| 7 | MCU dictionaries | Compiled locally. `arm-none-eabi-gcc` 14.2 was installed by the owner on 2026-12-26 |
 | 8 | Printer files or stock assumptions | Real files, copied on 2026-12-26 |
 
 **Still open**
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 7 | Dictionaries: compile or download | Compile |
 | 9 | When to install phase correction | Only after the ported printer has completed its hardware test plan |
 
 ## 11. Open questions
