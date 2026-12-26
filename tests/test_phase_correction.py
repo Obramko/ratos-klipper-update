@@ -4,6 +4,7 @@ What this cannot show is whether the correction is right for real motors: that
 takes an accelerometer and the printer.
 """
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,14 @@ class PhaseCorrectionTest(unittest.TestCase):
                     self.assertIn(motor, status)
                 self.assertNotIn("unsupported firmware", status + log)
                 self.assertNotIn("Traceback", log)
+
+    def test_config_from_the_upgrade_guide_loads(self):
+        text = (stack.ROOT / "UPGRADE.md").read_text()
+        config, = re.findall(r"^```ini\n(.*?)^```$", text, re.M | re.S)
+        snapshots, _ = stack.run("new", OWNER, steps(
+            "G28", "T0", "PHASE_CORRECTION_STATUS"), config)
+        self.assertEqual([s["error"] for s in snapshots],
+                         [None] * len(snapshots))
 
     def test_mode_found_for_each_motor_group_t0_active(self):
         new = stack.run_scenario("new", OWNER, steps(

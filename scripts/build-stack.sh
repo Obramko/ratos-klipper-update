@@ -12,4 +12,10 @@ for patch in "$ROOT"/configurator/patches/*.patch; do
 done
 fresh_tree "$UPSTREAM/beacon_klipper" "${1:-$BEACON_COMMIT}" "$BUILD/new/beacon"
 link_modules "$BUILD/new"
+# Klippy compiles its C helper at the first start. The tests start many at
+# once, and those would overwrite each other's file and hang.
+for stack in old new; do
+	(cd "$BUILD/$stack/klipper/klippy" &&
+		"$ROOT/.venv/bin/python" -c "import chelper; chelper.get_ffi()")
+done
 say "New stack ready in build/new"

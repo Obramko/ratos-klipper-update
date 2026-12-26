@@ -12,7 +12,7 @@ rm -rf "$RESULTS" && mkdir -p "$RESULTS"
 check() {
 	local name="$1" log="$RESULTS/$1.log"; shift
 	if "$@" > "$log" 2>&1; then
-		printf 'ok      %-24s %s\n' "$name" "$(grep -E '^Ran |^compare:|^==>|passed' "$log" | tail -n 1 | tr -d '\n')"
+		printf 'ok      %-24s %s\n' "$name" "$(grep -E '^Ran |^compare:|^==>|passed|^RESULT' "$log" | tail -n 1 | tr -d '\n')"
 	else
 		printf 'FAILED  %-24s see %s\n' "$name" "$log"
 		return 1
@@ -36,5 +36,6 @@ pids=()
 check migration ./test_migration.sh & pids+=($!)
 check klipper-suite ./run_klipper_suite.sh & pids+=($!)
 check plugin-suite bash -c "cd '$UPSTREAM/klipper-phase-correction' && '$PYTHON' -m unittest discover -s tests -p 'test_*.py'" & pids+=($!)
+check plugin-platform ./run_plugin_platform.sh & pids+=($!)
 wait_all "${pids[@]}"
 [ "$failed" = 0 ] && say "Everything passed (Beacon $beacon)" || die "some checks failed"
