@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tom Glastonbury <t@tg73.net>
+Date: Thu, 28 Aug 2025 11:27:28 +0100
+Subject: [PATCH 6/6] bed_mesh: reduce split_z_delta minval
+
+This allows for visible improvements in surface quality.
+---
+ klippy/extras/bed_mesh.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/klippy/extras/bed_mesh.py b/klippy/extras/bed_mesh.py
+index 0a5eb3b74..98cbfab7e 100644
+--- a/klippy/extras/bed_mesh.py
++++ b/klippy/extras/bed_mesh.py
+@@ -1293,7 +1293,7 @@ class RapidScanHelper:
+ class MoveSplitter:
+     def __init__(self, config, gcode):
+         self.split_delta_z = config.getfloat(
+-            'split_delta_z', .025, minval=0.01)
++            'split_delta_z', .025, minval=0.001)
+         self.move_check_distance = config.getfloat(
+             'move_check_distance', 5., minval=3.)
+         self.z_mesh = None

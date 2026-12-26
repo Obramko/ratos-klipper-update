@@ -50,3 +50,37 @@ link_modules() {
 	done
 	ln -sfn "$stack/beacon/beacon.py" "$stack/klipper/klippy/extras/beacon.py"
 }
+
+# apply_patches <git tree> <directory with *.patch>
+# Author and committer data come from the patch, so that everybody who runs
+# this gets the same commit ids.
+apply_patches() {
+	local tree="$1" dir="$2" patch
+	for patch in "$dir"/*.patch; do
+		[ -e "$patch" ] || continue
+		git -C "$tree" -c user.name=ratos-klipper-update -c user.email=noreply@invalid \
+			-c advice.mergeConflict=false am -q --whitespace=nowarn --committer-date-is-author-date --keep-cr "$patch" \
+			|| die "patch does not apply: $patch"
+	done
+}
+
+# export_configuration <commit> <target>
+# Only configuration/ matters to klippy. Skip firmware binaries and pictures.
+export_configuration() {
+	local commit="$1" target="$2"
+	case "$target" in "$BUILD"/*) ;; *) die "refusing to replace $target" ;; esac
+	rm -rf "$target"
+	mkdir -p "$target"
+	git -C "$UPSTREAM/ratos-configurator" ls-tree -r --name-only "$commit" configuration |
+		grep -vE '\.(bin|uf2|hex|elf|png|jpg|jpeg|webp|gif|svg|pdf|mp4|stl)$' |
+		xargs -d '\n' git -C "$UPSTREAM/ratos-configurator" archive "$commit" |
+		tar -x -C "$target"
+	printf '%s\n' "$commit" > "$target/COMMIT"
+}
+
+# ratos_image: build the Debian 11 image if needed and print its name
+ratos_image() {
+	docker build -q -t ratos-klipper-update-debian11 "$ROOT/tests/ratos-debian" >/dev/null ||
+		die "cannot build the Debian 11 image"
+	echo ratos-klipper-update-debian11
+}

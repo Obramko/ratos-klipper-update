@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tom Glastonbury <t@tg73.net>
+Date: Wed, 25 Jun 2025 15:24:54 +0100
+Subject: [PATCH 4/6] gcode_macro: log warnings about slow template rendering
+ and slow access to items of `printer`
+
+---
+ klippy/extras/gcode_macro.py | 40 ++++++++++++++++++++++++------------
+ 1 file changed, 27 insertions(+), 13 deletions(-)
+
+diff --git a/klippy/extras/gcode_macro.py b/klippy/extras/gcode_macro.py
+index 58861fd89..a335ea5c2 100644
+--- a/klippy/extras/gcode_macro.py
++++ b/klippy/extras/gcode_macro.py
+@@ -18,19 +18,26 @@ class GetStatusWrapper:
+         self.eventtime = eventtime
+         self.cache = {}
+     def __getitem__(self, val):
+-        sval = str(val).strip()
+-        if sval in self.cache:
+-            return self.cache[sval]
+-        po = self.printer.lookup_object(sval, None)
+-        if po is None or not hasattr(po, 'get_status'):
+-            raise KeyError(val)
+         reactor = self.printer.get_reactor()
+-        if self.eventtime is None:
+-            self.eventtime = reactor.monotonic()
+-        with reactor.assert_no_pause():
+-            sts = po.get_status(self.eventtime)
+-        self.cache[sval] = res = copy.deepcopy(sts)
+-        return res
++        start_time = reactor.monotonic()
++        sval = None
++        try:
++            sval = str(val).strip()
++            if sval in self.cache:
++                return self.cache[sval]
++            po = self.printer.lookup_object(sval, None)
++            if po is None or not hasattr(po, 'get_status'):
++                raise KeyError(val)
++            if self.eventtime is None:
++                self.eventtime = reactor.monotonic()
++            with reactor.assert_no_pause():
++                sts = po.get_status(self.eventtime)
++            self.cache[sval] = res = copy.deepcopy(sts)
++            return res
++        finally:
++            elapsed = reactor.monotonic() - start_time
++            if elapsed > 0.002:
++                logging.warning(f"gcode_macro_slow_get_item: Object '{sval}' took {elapsed*1000.:.1f} ms")
+     def __contains__(self, val):
+         try:
+             self.__getitem__(val)
+@@ -47,6 +54,7 @@ class TemplateWrapper:
+     def __init__(self, printer, env, name, script):
+         self.printer = printer
+         self.name = name
++        self.reactor = printer.get_reactor()
+         self.gcode = self.printer.lookup_object('gcode')
+         gcode_macro = self.printer.lookup_object('gcode_macro')
+         self.create_template_context = gcode_macro.create_template_context
+@@ -67,7 +75,13 @@ class TemplateWrapper:
+         if context is None:
+             context = self.create_template_context()
+         try:
+-            return str(self.template.render(context))
++            start_time = self.reactor.monotonic()
++            result = str(self.template.render(context))
++            elapsed = self.reactor.monotonic() - start_time
++            if elapsed > 0.005:
++                logging.warning("gcode_macro_slow_template_rendering: Template '%s' took %.1f ms",
++                                self.name, elapsed * 1000.)
++            return result
+         except Exception as e:
+             msg = "Error evaluating '%s': %s" % (
+                 self.name, traceback.format_exception_only(type(e), e)[-1])

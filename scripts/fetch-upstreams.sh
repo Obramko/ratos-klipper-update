@@ -21,20 +21,6 @@ ensure_commit "$UPSTREAM/beacon_klipper" "$BEACON_URL" master "$BEACON_NEWEST_CO
 ensure_clone "$UPSTREAM/klipper-phase-correction" "$PHASE_CORRECTION_URL"
 ensure_commit "$UPSTREAM/klipper-phase-correction" "$PHASE_CORRECTION_URL" HEAD "$PHASE_CORRECTION_COMMIT"
 
-# export_configuration <commit> <target>
-# Only configuration/ matters to klippy. Skip firmware binaries and pictures.
-export_configuration() {
-	local commit="$1" target="$2"
-	case "$target" in "$BUILD"/*) ;; *) die "refusing to replace $target" ;; esac
-	rm -rf "$target"
-	mkdir -p "$target"
-	git -C "$UPSTREAM/ratos-configurator" ls-tree -r --name-only "$commit" configuration |
-		grep -vE '\.(bin|uf2|hex|elf|png|jpg|jpeg|webp|gif|svg|pdf|mp4|stl)$' |
-		xargs -d '\n' git -C "$UPSTREAM/ratos-configurator" archive "$commit" |
-		tar -x -C "$target"
-	printf '%s\n' "$commit" > "$target/COMMIT"
-}
-
 say "Checking out the reference stack in build/old"
 fresh_tree "$UPSTREAM/klipper" "$RATOS_KLIPPER_COMMIT" "$BUILD/old/klipper"
 export_configuration "$CONFIGURATOR_COMMIT" "$BUILD/old/configurator"
