@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Build the ported ("new") stack for the offline tests in build/new:
+# the Klipper fork, RatOS's modules with our patches, and Beacon.
+# Usage: build-stack.sh [beacon commit]
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+"$ROOT/scripts/build-klipper-fork.sh" "$BUILD/new/klipper"
+export_configuration "$CONFIGURATOR_COMMIT" "$BUILD/new/configurator"
+for patch in "$ROOT"/configurator/patches/*.patch; do
+	[ -e "$patch" ] || continue
+	patch -s -p1 --no-backup-if-mismatch -d "$BUILD/new/configurator" < "$patch" ||
+		die "$patch does not apply"
+done
+fresh_tree "$UPSTREAM/beacon_klipper" "${1:-$BEACON_COMMIT}" "$BUILD/new/beacon"
+link_modules "$BUILD/new"
+say "New stack ready in build/new"

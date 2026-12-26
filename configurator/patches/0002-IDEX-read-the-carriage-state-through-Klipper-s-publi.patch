@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 01:01:26 +0200
+Subject: [PATCH] IDEX: read the carriage state through Klipper's public status
+
+DualCarriages no longer has the "axis" and "dc" attributes. The carriage_1
+status key and get_axes() give the same information.
+
+diff --git a/configuration/klippy/ratos.py b/configuration/klippy/ratos.py
+index 75688a2..01d9119 100644
+--- a/configuration/klippy/ratos.py
++++ b/configuration/klippy/ratos.py
+@@ -1075,7 +1075,7 @@ class RatOS:
+ 	def _get_nozzle_diameter(self):
+ 		extruder_name = 'extruder'
+ 
+-		if self.dual_carriage and self.dual_carriage.dc[1].mode.lower() == 'primary':
++		if self.dual_carriage and self.dual_carriage.get_status()['carriage_1'].lower() == 'primary':
+ 			extruder_name = 'extruder1'
+ 
+ 		extruder = self.printer.lookup_object(extruder_name)
+diff --git a/configuration/klippy/ratos_dual_carriage_extras.py b/configuration/klippy/ratos_dual_carriage_extras.py
+index 373ec85..e3e00db 100644
+--- a/configuration/klippy/ratos_dual_carriage_extras.py
++++ b/configuration/klippy/ratos_dual_carriage_extras.py
+@@ -38,8 +38,8 @@ class RatOSDualCarriageExtras:
+ 		self.ratos = self.printer.lookup_object('ratos')
+ 		self.gm_ratos = self.printer.lookup_object('gcode_macro RatOS')
+ 		self.dual_carriage = self.printer.lookup_object("dual_carriage")
+-		self.dc_axis_index = self.dual_carriage.axis
+-		self.dc_axis_name = {0: 'x', 1: 'y'}[self.dual_carriage.axis]
++		self.dc_axis_index = self.dual_carriage.get_axes()[0]
++		self.dc_axis_name = {0: 'x', 1: 'y'}[self.dc_axis_index]
+ 
+ 		self._register_commands()
+ 		self._register_command_overrides()

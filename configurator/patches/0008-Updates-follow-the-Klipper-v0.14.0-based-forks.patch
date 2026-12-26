@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 01:07:54 +0200
+Subject: [PATCH] Updates: follow the Klipper v0.14.0 based forks
+
+Klipper comes from Obramko/klipper, branch ratos-mainline/v2.1.x, and the
+configurator from Obramko/RatOS-configurator. A Klipper checkout with
+Rat-OS/klipper as its origin is still accepted and moved over.
+
+diff --git a/configuration/moonraker.conf b/configuration/moonraker.conf
+index c6f8085..e81d808 100644
+--- a/configuration/moonraker.conf
++++ b/configuration/moonraker.conf
+@@ -28,8 +28,8 @@ info_tags:
+ [update_manager ratos-configurator]
+ type: git_repo
+ path: ~/ratos-configurator
+-primary_branch: v2.1.x-deployment-2
+-origin: https://github.com/Rat-OS/RatOS-configurator.git
++primary_branch: v2.1.x-mainline-deployment
++origin: https://github.com/Obramko/RatOS-configurator.git
+ install_script: configuration/scripts/ratos-common.sh
+ virtualenv: ~/klippy-env
+ requirements: configuration/klippy/requirements.txt
+@@ -114,7 +114,7 @@ info_tags:
+ 
+ [update_manager klipper]
+ channel: dev
+-pinned_commit: 2817b348e23c779b68ae5f27f2b9b9af8cfcf0da
++pinned_commit: f53a63abfc5cc618836a8e5736e2156d417fdf73
+ 
+ [update_manager moonraker]
+ channel: dev
+diff --git a/configuration/scripts/klipper-fork-migration.sh b/configuration/scripts/klipper-fork-migration.sh
+index 0a536cb..7430907 100755
+--- a/configuration/scripts/klipper-fork-migration.sh
++++ b/configuration/scripts/klipper-fork-migration.sh
+@@ -163,12 +163,13 @@ run_git() {
+ 
+ # Migration constants (readonly to prevent accidental modification)
+ readonly OFFICIAL_KLIPPER_URL="https://github.com/Klipper3d/klipper.git"
+-readonly RATOS_FORK_URL="https://github.com/Rat-OS/klipper.git"
++readonly RATOS_FORK_URL="https://github.com/Obramko/klipper.git"
+ readonly DEPRECATED_FORK_URLS=(
++	"https://github.com/Rat-OS/klipper.git" # stock RatOS fork, based on Klipper v0.12
+ 	"https://github.com/tg73/klipper.git" # tg73 fork sometimes used during development
+ )
+ readonly RATOS_FORK_REMOTE="ratos-fork"
+-readonly TARGET_BRANCH="ratos/v2.1.x"
++readonly TARGET_BRANCH="ratos-mainline/v2.1.x"
+ readonly MOONRAKER_CONF_PATH="$SCRIPT_DIR/../moonraker.conf"
+ 
+ # extract_target_commit_from_moonraker() - Dynamically extracts klipper pinned_commit from moonraker.conf

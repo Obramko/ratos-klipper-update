@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 01:01:26 +0200
+Subject: [PATCH] Beacon mesh: convert ProbeResult for the finalize callbacks
+
+The callbacks keep working with nozzle positions as before. The bed_*
+fields already include the probe offsets and must not be used here.
+
+diff --git a/configuration/klippy/beacon_mesh.py b/configuration/klippy/beacon_mesh.py
+index 7e77768..89190a1 100644
+--- a/configuration/klippy/beacon_mesh.py
++++ b/configuration/klippy/beacon_mesh.py
+@@ -1631,11 +1631,13 @@ class CotemporalProbingHelper:
+ 
+ 		return contact_z, proximity_z
+ 
+-	def _call_probe_finalize(self, offsets, positions):
++	def _call_probe_finalize(self, results):
+ 		if self._probe_finalize is None:
+ 			raise RatOSBeaconMeshError("_probe_finalize callback is not set")
+ 
+-		return self._probe_finalize(offsets, positions)
++		# The callbacks expect nozzle positions, without the probe offsets applied
++		positions = [[r.test_x, r.test_y, r.test_z] for r in results]
++		return self._probe_finalize(None, positions)
+ 
+ 	def _get_probe_command(self, gcmd, kind: ProbeCommandKind):
+ 		#PROBE PROBE_METHOD=contact PROBE_SPEED=3 LIFT_SPEED=15 SAMPLES=5 SAMPLE_RETRACT_DIST=3 SAMPLES_TOLERANCE=0.005 SAMPLES_TOLERANCE_RETRIES=10 SAMPLES_RESULT=median
