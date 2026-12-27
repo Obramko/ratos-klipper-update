@@ -165,7 +165,7 @@ The console shows two `probe at` lines that the old version did not print. That 
 
 If the bed stopped at the spatula, take it away and run `G28` again. The Z position from the spatula was wrong, so do not send any other command in between. The bed must stop with about 2 mm between nozzle and bed, then lower.
 
-**Cut the power if** the gap gets below 1 mm in proximity homing, or the bed does not slow down near the nozzle.
+**Cut the power if** the gap gets below 1 mm in proximity homing. There is no contact and no slowing down before the stop at 2 mm.
 
 Then:
 
