@@ -14,7 +14,7 @@ Patches and scripts that move RatOS 2.1.3 from its Klipper v0.12.0-402 to Klippe
 | What is in here | |
 |---|---|
 | [fork.conf](fork.conf) | Every pinned version and fork name |
-| `klipper/patches` | RatOS's six Klipper commits, re-applied to v0.14.0 ([where they come from](klipper/PROVENANCE.md)) |
+| `klipper/patches` | RatOS's six Klipper commits, re-applied to v0.14.0, and one safety check ([where they come from](klipper/PROVENANCE.md)) |
 | `configurator/patches` | Eight patches for RatOS's Klipper modules and update scripts |
 | `phase-correction` | A fix and issue text for the plugin's author |
 | `scripts`, `tests` | Build scripts and offline checks |

@@ -62,7 +62,7 @@ This is RatOS's own update script. It moves `~/klipper` to the fork and links th
 git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD
 ```
 
-Expected: `v0.14.0-6-gf53a63abf` and `f53a63abfc5cc618836a8e5736e2156d417fdf73`.
+Expected: `v0.14.0-7-g4b7ca21bc` and `4b7ca21bc4c59e7f520fdcce83116f4726d2add8`.
 
 ```bash
 sudo systemctl restart moonraker
@@ -102,7 +102,7 @@ Beacon keeps its firmware.
 sudo systemctl start klipper
 ```
 
-In Mainsail, *Machine* must show `v0.14.0-6-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper.
+In Mainsail, *Machine* must show `v0.14.0-7-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper.
 
 If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That crash was there before the port ([PLAN.md](PLAN.md), section 12).
 
@@ -114,7 +114,7 @@ If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That
 - **Right after `G28 X`** the left carriage may be limited by the parked right one. With your `safe_distance: 55` this changes nothing.
 - **`QUERY_ENDSTOPS`** says `stepper_x` instead of `x`.
 - **`PID_CALIBRATE`** now gives values about half as large. Your saved values keep working.
-- **Input shapers** of the EI types were redefined. Calibrate again after the test plan.
+- **Input shapers** of the EI types were redefined. Measure again after the test plan with `GENERATE_SHAPER_GRAPHS` and enter the values as `variable_shaper_*`, as before. **Never put values into `[input_shaper]`:** on a printer with a second carriage the new Klipper then refuses to start.
 - **`PROBE` and `PROBE_ACCURACY`** print heights relative to the bed, not to the probe offset.
 
 ## Things that would undo the port
@@ -169,7 +169,7 @@ The printer now follows the two forks, so new RatOS versions do not arrive by th
 1. Set the new commits in [fork.conf](fork.conf).
 2. Run `./rebuild.sh`. It stops if a patch does not apply any more or RatOS changed one of the patched files.
 3. Delete `build/reference`, run `tests/run_all.sh`, and explain or fix every difference.
-4. Push both branches from `build/fork/` to the forks. **Never remove an old Klipper commit from its fork:** a printer that has not updated yet still needs the commit it is pinned to. Keep it with a tag.
+4. Push both branches from `build/fork/` to the forks, and Klipper's release tag with them. Without the tag the version numbers in the guides do not appear. **Never remove an old Klipper commit from its fork:** a printer that has not updated yet still needs the commit it is pinned to. Keep it with a tag.
 5. On the printer, update through Mainsail as usual. Then flash all boards again (step 5) if the Klipper commit changed.
 
 Klipper releases after v0.14.0 will need more work: `corexy_stepper_alloc`, which RatOS's kinematics use, is already gone on Klipper's master branch.

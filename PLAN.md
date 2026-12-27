@@ -6,7 +6,7 @@
 
 **Goal:** run a RatRig V-Core 4 500 IDEX on a pinned mainline Klipper release with RatOS (configurator, macros, VAOC, IDEX toolshift) still working, so that `klipper-phase-correction` can attach to the step generator.
 
-**Architecture:** this repository stores a derivation, not forked trees. Scripts rebuild two branches from pristine upstreams: Klipper v0.14.0 plus the six RatOS commits, and RatOS-configurator v2.1.x plus a small patch set confined to `configuration/`. The behaviour of the unmodified RatOS stack is recorded first as the reference, and the port is compared against it in klippy batch mode.
+**Architecture:** this repository stores a derivation, not forked trees. Scripts rebuild two branches from pristine upstreams: Klipper v0.14.0 plus the six RatOS commits and one safety check added after the final review, and RatOS-configurator v2.1.x plus a small patch set confined to `configuration/`. The behaviour of the unmodified RatOS stack is recorded first as the reference, and the port is compared against it in klippy batch mode.
 
 **Tech stack:** Klipper host (Python, C `chelper`), bash, git patches, Python `unittest`, `arm-none-eabi-gcc` for the MCU dictionaries.
 
@@ -180,7 +180,7 @@ Start from the RatOS file and bring over what current upstream `hybrid_corexy.py
 ### Known behaviour differences
 
 1. **Range right after `G28 X` can be stricter.** The old stack restored carriage 0 with its full range; v0.14.0 also applies `safe_distance`. On this printer the result is the same: with T1 at 558.444 and `safe_distance` 55 the limit is 503.4, above T0's own 500. On the stock V-Core 4 IDEX 500 (`safe_distance: 70`) it would be 489.6, on the V-Core 4.1 IDEX 500 (61.85) 498.75. Decision: keep the new behaviour. RatOS's `HOME_X` also calls `SET_DUAL_CARRIAGE` right after `G28 X`, where both stacks apply `safe_distance`. `CONFIGURE_DC_ENDSTOP` only reads config values and writes a file, and VAOC selects a carriage before its X moves, so by reading neither is affected.
-2. **`MODE=INACTIVE` and carriage names** become valid input. RatOS macros use neither.
+2. **Carriage names** become valid input next to 0 and 1. `MODE=INACTIVE` stays refused, as before. RatOS macros use neither.
 3. **Range calculation** was rewritten. For two carriages it looks mathematically equivalent by reading; the differential test has to prove it.
 
 ---
@@ -383,7 +383,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | Carriage collision from wrong limits or modes | Reference tests, randomized limit comparison, broken-variant checks; first hardware tests with carriages far apart and a hand on the stop |
 | Nozzle hits the bed on the first `G28 Z` or after true zero | Named fields instead of indexes, explicit reset test; the riskiest hardware step |
 | Beacon behaves differently in the new homing path | Cannot be proven offline; early and guarded in TESTPLAN.md |
-| Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. No RatOS script that updates the host MCU was found, and its install step needs `sudo` on the printer, so UPGRADE.md needs manual steps for it |
+| Old MCU firmware with the new host | Reflash both EBB42 boards, the Octopus and the host MCU in the same session. RatOS has scripts for the host MCU (`configuration/boards/rpi`), but its firmware on this printer was from July 2024, so UPGRADE.md has manual steps for it |
 | Mainsail "Recover" buttons reinstall stock Klipper on a migrated printer | Known from RatOS-kalico; warn in UPGRADE.md and ROLLBACK.md |
 | Beacon is not pinned, so an ordinary update can bring a version nobody tested with this port | Offline tests run against both the installed `7c71e98` and the newest commit at that time. UPGRADE.md: record the Beacon commit before upgrading, do not update Beacon together with Klipper or before a print, and repeat the guarded `G28 Z` test after each Beacon update. ROLLBACK.md: how to return to the recorded commit |
 | Other V-Core 4 variants work offline but were never tried on a machine | RISKS.md says so plainly; the forks are tested only on the owner's printer |

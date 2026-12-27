@@ -21,7 +21,7 @@ Before you start: clean the nozzles, take anything loose off the bed, leave the 
 QUERY_ENDSTOPS
 ```
 
-All must be `open`. Hold each X and Y endstop by hand and repeat: only that one becomes `TRIGGERED`. Left carriage: `stepper_x`. Right carriage: `dual_carriage`. Klipper v0.14.0 prints `stepper_x` where the old version printed `x`; nothing in RatOS reads these names.
+All must be `open`. Only `stepper_z`, which is Beacon, may read `TRIGGERED` when the bed is close to the nozzle. Hold each X and Y endstop by hand and repeat: only that one becomes `TRIGGERED`. Left carriage: `stepper_x`. Right carriage: `dual_carriage`. Klipper v0.14.0 prints `stepper_x` where the old version printed `x`; nothing in RatOS reads these names.
 
 **Stop if** an endstop does not react or the wrong one does. Homing would then run into the frame.
 
@@ -47,6 +47,8 @@ First check that there are at least 20 mm between the nozzles and the bed. Each 
 
 ## 3. X and Y homing at reduced current
 
+The bed needs at least 150 mm of free travel downwards: every `G28 X` or `G28 Y` lowers it by 15 mm while Z is not homed.
+
 At 0.8 A instead of 1.6 A the motors lose steps in a collision instead of pushing on. The setting lasts until the next restart.
 
 ```gcode
@@ -62,10 +64,10 @@ What must happen, in this order:
 
 1. `G28 X` lowers the bed by 15 mm if Z is not homed.
 2. The carriages go **outwards**, one after the other: the left one to the left end, the right one to the right end. Each touches its endstop, backs off and touches it again.
-3. The right carriage stays at the right end. **Only then** RatOS's macro moves the left one to X=250.
+3. The right carriage stays at the right end, parked 2 mm away from its endstop. **Only then** RatOS's macro moves the left one to X=250.
 4. `G28 Y` moves the gantry to its Y endstop and then to Y=250.
 
-**Cut the power if** a carriage moves towards the middle before both endstops have been touched, keeps pushing after reaching its endstop, or the right carriage leaves its end.
+**Cut the power if** a carriage moves towards the middle before both endstops have been touched, keeps pushing after reaching its endstop, or the right carriage travels towards the middle.
 
 Repeat both commands three times; the positions must be the same each time.
 
@@ -148,7 +150,12 @@ G1 X100 F3000
 
 The nozzle can hit the bed here. Watch the gap, not the screen.
 
-First check that Beacon stops the bed. Home X and Y, wait until the bed is moving up and still at least 50 mm away, then hold a steel spatula flat under the Beacon coil, about 2 mm away. The bed must stop at once. Keep the spatula there until the command ends: Klipper v0.14.0 homes Z with two attempts. An error at the second one is fine.
+First check that Beacon stops the bed. Home X and Y, wait until the bed is moving up and still at least 50 mm away, then push a steel spatula flat under the Beacon coil, **level with the nozzle tip or up to 1 mm below it**. The bed must stop at once. Keep the spatula there until the command ends, because Klipper v0.14.0 homes Z with two attempts.
+
+Two results are good, as long as the bed stopped:
+
+- The command ends normally.
+- It ends with `Toolhead stopped outside of the probe's range`. The spatula was too close to the coil.
 
 ```gcode
 G28
@@ -156,7 +163,7 @@ G28
 
 The console shows two `probe at` lines that the old version did not print. That is expected.
 
-If the bed stopped at the spatula, take it away and run `G28` again. The bed must stop with about 2 mm between nozzle and bed, then lower.
+If the bed stopped at the spatula, take it away and run `G28` again. The Z position from the spatula was wrong, so do not send any other command in between. The bed must stop with about 2 mm between nozzle and bed, then lower.
 
 **Cut the power if** the gap gets below 1 mm in proximity homing, or the bed does not slow down near the nozzle.
 
@@ -192,6 +199,8 @@ The head scans the bed without touching it. Compare the mesh with an old one in 
 
 ## 8. RatOS macros
 
+The motors still have half current here. If they skip in these faster moves, that is not the port's fault: run `G28` and repeat after the restart below.
+
 ```gcode
 G1 Z20 F600
 T1
@@ -223,6 +232,12 @@ Open the VAOC page in the RatOS configurator and start a calibration without cha
 
 - The right toolhead and then the left one must arrive over the camera.
 - The controls must move the nozzle by the distance shown.
+- Before measuring the Z offset, press the nozzle switch next to the camera by hand and enter the command below. It must answer `TRIGGERED` while pressed and `open` when released. Then let the page measure it, with the hand on the power switch: the nozzle goes down onto the switch at 3 mm/s. **Cut the power if** the bed keeps moving after the switch clicks.
+
+```gcode
+Z_OFFSET_QUERY_PROBE
+```
+
 - The measured offsets should be close to the stored ones: a few hundredths of a millimetre. If they are off by more than 0.2 mm, do not save, and check test 3 again.
 
 ## 10. Heaters and extruders
@@ -241,6 +256,6 @@ Heat one hotend, then the other, then the bed. Extrude 20 mm with each. Check th
 
 ## 12. After all of this has passed
 
-Repeat input shaper calibration. The resonance measurement in Klipper v0.14.0 differs a little from the old one. Then install phase correction as described in [UPGRADE.md](UPGRADE.md#phase-correction).
+Measure the input shapers again with `GENERATE_SHAPER_GRAPHS`. The resonance measurement in Klipper v0.14.0 differs a little from the old one. Enter the values as before (`variable_shaper_*`), **never in `[input_shaper]`**: Klipper would refuse to start. Then install phase correction as described in [UPGRADE.md](UPGRADE.md#phase-correction).
 
 **After each later Beacon update** repeat test 6 from the beginning, with the hand on the switch.

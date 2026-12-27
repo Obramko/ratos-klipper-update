@@ -8,6 +8,7 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 |---|---|---|---|
 | Real endstop triggers in X and Y homing | In batch mode the endstop triggers when the move ends | A carriage pushes against the frame | TESTPLAN 1 and 3 |
 | Beacon stopping the bed | The probe is simulated. v0.14.0 homes Z on a different path than the old version (two ordinary probe attempts) | Nozzle hits the bed | TESTPLAN 6, first with a steel spatula |
+| VAOC's nozzle switch (`Z_OFFSET_PROBE`) | The switch triggers at the end of the move in batch mode | Nozzle pushes on the switch | TESTPLAN 9 |
 | Contact probing, true zero, nozzle expansion | No contact in the simulation, only the calculation is compared | First layer too high or too low | TESTPLAN 6, 7 and 11 |
 | Direction of each motor | The step counts match the old stack, the wiring is not simulated | A carriage goes the wrong way | TESTPLAN 2 |
 | Timing between boards | Step times of homing depend on the clock in batch mode, so only positions were compared there | `Timer too close`, lost steps | TESTPLAN 8 and 11 |
@@ -26,6 +27,8 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 - **`RESTORE_DUAL_CARRIAGE_STATE MOVE=0`** loses a fraction of a step, a few microsteps at most until the next homing. That is how v0.14.0 does it. RatOS never uses `MOVE=0`.
 - **`GENERATE_RESONANCES`** ends up to 1 mm away from where the old version ended, because Klipper changed the sweep.
 - **Console text:** see UPGRADE, "What is different afterwards".
+
+- **Metal close to the Beacon coil while homing Z** is refused with another message than before. Klipper v0.14.0 itself does not refuse it, so the fork has one added check ([why](klipper/PROVENANCE.md)).
 
 The rules the comparison applies are in [tests/accepted.json](tests/accepted.json).
 
