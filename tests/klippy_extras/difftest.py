@@ -5,7 +5,7 @@
 # the parts of Beacon that need real hardware with a fixed simulated bed.
 # It must not contain anything that depends on which stack it runs in, except
 # where the two Klipper versions keep the same value in different places.
-import importlib, json, math, random, traceback
+import importlib, json, math, os, random, traceback
 import numpy as np
 
 # Delayed g-code in the RatOS config fires up to two seconds after startup
@@ -26,14 +26,19 @@ class SimulatedBeacon:
     TILT = (0., .3, -.2)
     OBSTACLE_AT = 20.
 
-    def __init__(self, printer, module):
+    def __init__(self, printer, module, coil=None):
         self.printer = printer
         self.module = module
+        self.coil = coil
         self.contact_offset = .02
         # Something metal held under the coil while the bed comes up: its
         # distance on the scale of the nozzle's gap (0 = level with the tip).
         # It is pushed in when the bed is OBSTACLE_AT mm away.
         self.obstacle = None
+        # Heights where the left and the right nozzle press VAOC's switch
+        self.switch = None
+        # Set by a scenario: how much longer the nozzle is when it is hot
+        self.expansion = 0.
         self.response = None
         sim = self
         probe = module.BeaconProbe
@@ -57,6 +62,7 @@ class SimulatedBeacon:
             # Rename the start, so that the requested end is the trigger point
             shift_z(self.toolhead, above)
             result = orig_move(self, movepos, speed, probe_pos, *args, **kw)
+            sim.note_contact(self.endstops[0][0])
             if probe_pos:
                 shift_z(self.toolhead, -above)
                 result = result[:2] + [result[2] - above] + result[3:]
@@ -72,11 +78,12 @@ class SimulatedBeacon:
     def above_trigger(self, endstop, movepos):
         """How far above the end of the move the probe triggers."""
         beacon = getattr(endstop, "beacon", None)
-        if beacon is None:
-            return None
         x, y, z = movepos[:3]
+        if beacon is None:
+            return self.above_switch(endstop, z)
         if isinstance(endstop, self.module.BeaconContactEndstopWrapper):
-            above = self.gap(x, y, z) - self.contact_offset
+            above = (self.gap(x, y, z) - self.contact_offset
+                     - self.nozzle_growth())
         else:
             stop = self.trigger_gap(beacon)
             if self.obstacle is not None:
@@ -88,6 +95,32 @@ class SimulatedBeacon:
             raise self.printer.command_error(
                 "No trigger on probe after full movement")
         return above
+
+    def above_switch(self, endstop, z):
+        switch = self.printer.lookup_object("z_offset_probe", None)
+        if self.switch is None or switch is None:
+            return None
+        if endstop is not switch.mcu_probe:
+            return None
+        carriages = self.printer.lookup_object("dual_carriage").get_status(0.)
+        return z - self.switch[carriages["carriage_1"] == "PRIMARY"]
+
+    def nozzle_growth(self):
+        extruder = self.printer.lookup_object("toolhead").get_extruder()
+        return self.expansion * extruder.get_heater().target_temp / 100.
+
+    def note_contact(self, endstop):
+        """The message Beacon's firmware sends after a contact."""
+        if not isinstance(endstop, self.module.BeaconContactEndstopWrapper):
+            return
+        beacon = endstop.beacon
+        now = beacon.toolhead.get_last_move_time()
+        clock = beacon._mcu.print_time_to_clock(now) & 0xffffffff
+        beacon.last_contact_msg = {"armed_clock": clock, "latency": 3,
+                                   "error": 0}
+        original = type(beacon)._clock32_to_time
+        beacon._clock32_to_time = lambda clock32: (
+            now if clock32 == clock else original(beacon, clock32))
 
     def trigger_gap(self, beacon):
         """The gap where Beacon's current model sees trigger_distance."""
@@ -122,13 +155,18 @@ class SimulatedBeacon:
 
     def frequency(self, beacon, dist):
         """The coil's response: the printer's original calibration, extended
-        in straight lines beyond its range. Later calibrations measure it."""
+        in straight lines beyond its range. Later calibrations measure it.
+        The coil file carries it over to the next start of klippy."""
+        if self.response is None and self.coil and os.path.exists(self.coil):
+            self.response = tuple(np.load(self.coil))
         if self.response is None:
             model = beacon.models[beacon.default_model_name]
             dists = np.linspace(model.min_z, model.max_z, 2000)
             self.response = dists, np.array(
                 [1. / model.dist_to_freq_raw(d) for d in dists[:-1]]
                 + [1. / model.dist_to_freq_raw(dists[-1] - 1e-6)])
+            if self.coil:
+                np.save(self.coil, self.response)
         dists, periods = self.response
         if dist < dists[0]:
             slope = (periods[1] - periods[0]) / (dists[1] - dists[0])
@@ -197,6 +235,114 @@ class SimulatedStream:
             callback()
 
 
+class SimulatedAccelerometers:
+    """Vibration data without sensors. It does not depend on the moves: what
+    is tested is the way from the samples to the files RatOS reads."""
+    RATE = 1000.
+    PEAK = {"toolboard_t0": 48., "toolboard_t1": 53.}
+
+    def __init__(self, folder):
+        adxl345 = importlib.import_module("extras.adxl345")
+        tester = importlib.import_module("extras.resonance_tester")
+        sim = self
+        orig_finish = adxl345.AccelQueryHelper.finish_measurements
+        orig_name = tester.ResonanceTester.get_filename
+
+        def start_internal_client(self):
+            # Starting the chip itself needs an answer from the board
+            client = adxl345.AccelQueryHelper(self.printer)
+            client.sim_chip = self.name.split()[-1]
+            return client
+
+        def finish_measurements(self):
+            orig_finish(self)
+            self.msgs = [{"data": sim.samples(
+                self.sim_chip, self.request_start_time,
+                self.request_end_time)}]
+
+        class RunNow:
+            def __init__(self, target):
+                self.start = target
+        adxl345.ADXL345.start_internal_client = start_internal_client
+        adxl345.AccelQueryHelper.finish_measurements = finish_measurements
+        # Klipper writes the files in the background; klippy exits before
+        adxl345.multiprocessing = type("", (), {"Process": RunNow})
+        os.makedirs(folder, exist_ok=True)
+        # Several klippies run at the same time, so none may use /tmp
+        tester.ResonanceTester.get_filename = (
+            lambda self, *args, **kw: orig_name(self, *args, **kw).replace(
+                "/tmp", folder))
+
+    def samples(self, chip, start, end):
+        count = int((end - start) * self.RATE)
+        rng = np.random.RandomState(7)
+        freqs = np.arange(1., 200., .25)
+        time = np.arange(count) / self.RATE
+        result = [start + time]
+        for axis in range(3):
+            ratio = freqs / self.PEAK[chip]
+            gain = freqs / np.sqrt((1. - ratio**2)**2 + (.15 * ratio)**2)
+            total = np.zeros(count)
+            for freq, level, phase in zip(
+                    freqs, gain, rng.uniform(0., 2. * np.pi, len(freqs))):
+                total += level * np.sin(2. * np.pi * freq * time + phase)
+            result.append(total * (1., .4, .2)[axis])
+        return np.array(result).T.tolist()
+
+
+def record_shell_commands(folder):
+    """Write down the scripts the macros would start; run_graphs.sh runs them
+    later, in a container."""
+    shell = importlib.import_module("extras.gcode_shell_command")
+
+    def run(self, gcmd):
+        with open(os.path.join(folder, "commands"), "a") as f:
+            f.write("%s %s\n" % (os.path.basename(self.command[0]),
+                                gcmd.get("PARAMS", "")))
+    shell.ShellCommand.cmd_RUN_SHELL_COMMAND = run
+
+
+class SimulatedHeaters:
+    """Lets PID_CALIBRATE run; other waits return at once, as in klippy."""
+    # full power in C/s, loss per C and second, sensor delay in s
+    HOTEND = (9., .02, 2.)
+    BED = (.9, .004, 10.)
+
+    def __init__(self):
+        heaters = importlib.import_module("extras.heaters")
+        pid = importlib.import_module("extras.pid_calibrate")
+        orig_wait = heaters.PrinterHeaters._wait_for_temperature
+        sim = self
+
+        def wait(self, heater):
+            if isinstance(heater.control, pid.ControlAutoTune):
+                sim.calibrate(heater)
+            else:
+                orig_wait(self, heater)
+        heaters.PrinterHeaters._wait_for_temperature = wait
+
+    def calibrate(self, heater):
+        power, loss, delay = (
+            self.BED if "bed" in heater.get_name() else self.HOTEND)
+        block = sensor = 25.
+        time, step = 10000., .3
+        # The outputs would get times that do not fit the moves
+        heater.mcu_pwm = type("", (), {
+            "set_pwm": lambda self, time, value: None,
+            "get_mcu": heater.mcu_pwm.get_mcu})()
+        heater.next_pwm_time = 0.
+        # Klipper v0.14.0 turns heaters off when its main thread hangs
+        heater.verify_mainthread_time = 1e9
+        for i in range(100000):
+            time += step
+            block += step * (power * heater.last_pwm_value
+                             - loss * (block - 25.))
+            sensor += (block - sensor) * step / delay
+            heater.temperature_callback(time, sensor)
+            if not heater.control.check_busy(time, sensor, heater.target_temp):
+                return
+
+
 class DiffTest:
     def __init__(self, config):
         self.printer = config.get_printer()
@@ -220,7 +366,18 @@ class DiffTest:
         self.beacon = None
         if config.has_section('beacon'):
             module = importlib.import_module('extras.beacon')
-            self.beacon = SimulatedBeacon(self.printer, module)
+            self.beacon = SimulatedBeacon(self.printer, module,
+                                          config.get('coil', None))
+            # Beacon keeps a record of every poke in /tmp
+            home = os.environ["HOME"]
+            module.open = lambda name, *args: open(
+                name.replace("/tmp/poke", home + "/poke"), *args)
+        self.sensors = config.getboolean('sensors', False)
+        if self.sensors:
+            folder = os.path.join(os.environ["HOME"], "resonances")
+            SimulatedHeaters()
+            SimulatedAccelerometers(folder)
+            record_shell_commands(folder)
 
         self.printer.register_event_handler('klippy:ready', self._ready)
 
@@ -325,7 +482,9 @@ class DiffTest:
             except self.printer.command_error as e:
                 error = str(e)
             result = self.snapshot(step['name'], error)
-            result['responses'] = list(self.responses)
+            result['responses'] = [
+                text.replace(os.environ["HOME"], "~") if self.sensors else text
+                for text in self.responses]
             for obj in step.get('status', []):
                 result.setdefault('status', {})[obj] = self._status(obj)
             results.append(result)
@@ -344,6 +503,10 @@ class DiffTest:
         elif name.startswith('obstacle '):
             value = name.split()[1]
             self.beacon.obstacle = None if value == 'off' else float(value)
+        elif name.startswith('switch '):
+            self.beacon.switch = [float(v) for v in name.split()[1:]]
+        elif name.startswith('expansion '):
+            self.beacon.expansion = float(name.split()[1])
         else:
             raise self.printer.command_error("unknown call %s" % (name,))
 

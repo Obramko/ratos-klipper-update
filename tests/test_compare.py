@@ -114,6 +114,16 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(self.differences(change, [dict(rule, new="x")]))
         self.assertTrue(self.differences(change, [rule], config="d"))
 
+    def test_accepted_difference_can_have_a_limit(self):
+        rule = {"config": "c*", "step": "G28", "field": "steppers.*.mcu",
+                "within": 13, "reason": "why"}
+
+        def change(steps):
+            return lambda s: s["steppers"]["stepper_x"].update(
+                mcu=s["steppers"]["stepper_x"]["mcu"] + steps)
+        self.assertEqual(self.differences(change(-13), [rule]), [])
+        self.assertTrue(self.differences(change(14), [rule]))
+
 
 if __name__ == "__main__":
     unittest.main()

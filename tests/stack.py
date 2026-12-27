@@ -35,7 +35,8 @@ def _dictionaries(stack, workdir):
     return args
 
 
-def run(stack, config, steps, extra_config="", keep=None, beacon=None):
+def run(stack, config, steps, extra_config="", keep=None, sensors=False,
+        coil=None):
     """Return (snapshots, log text). See run_scenario for the arguments."""
     base = BUILD / "run"
     base.mkdir(parents=True, exist_ok=True)
@@ -55,9 +56,11 @@ def run(stack, config, steps, extra_config="", keep=None, beacon=None):
         printer_cfg = (workdir / "printer.cfg").read_text()
         head, mark, autosave = printer_cfg.partition("#*# <----")
         (workdir / "printer.cfg").write_text(
-            "[difftest]\nscenario: %s\noutput: %s\n%s\n%s\n%s%s" % (
-                tmp / "scenario.json", tmp / "result.json", head,
-                extra_config, mark, autosave))
+            "[difftest]\nscenario: %s\noutput: %s\nsensors: %s\n"
+            "%s\n%s\n%s%s" % (
+                tmp / "scenario.json", tmp / "result.json", sensors, head,
+                "[difftest]\ncoil: %s\n%s" % (coil, extra_config)
+                if coil else extra_config, mark, autosave))
         extras = tree / "klipper" / "klippy" / "extras"
         for module in EXTRAS.glob("*.py"):
             link = extras / module.name
@@ -78,7 +81,10 @@ def run(stack, config, steps, extra_config="", keep=None, beacon=None):
                               stderr=subprocess.STDOUT, text=True)
         text = log.read_text(errors="replace") if log.exists() else ""
         if keep:
-            shutil.copytree(tmp, keep, symlinks=True, dirs_exist_ok=True)
+            shutil.copytree(tmp, keep, symlinks=True, dirs_exist_ok=True,
+                            # The steps of a long run take gigabytes
+                            ignore=sensors and shutil.ignore_patterns("out")
+                            or None)
         result = tmp / "result.json"
         if not result.exists():
             # Skip the config dump at the top of the log

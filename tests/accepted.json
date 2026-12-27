@@ -8,8 +8,59 @@
   "reason": "Klipper v0.14.0 no longer prints this when a mesh gets new points (extras/bed_mesh.py)."
  },
  {
-  "step": "*", "field": "responses.*",
-  "old": "// Sampled * total points over 1 runs", "new": "// Sampled * total points over 1 runs",
+  "step": "*", "field": "responses.*", "old": "// Sampled * total points over 1 runs", "new": "// Sampled * total points over 1 runs",
   "reason": "Number of raw Beacon samples in a scan. The simulated stream has 1 sample per ms, and the new Klipper leaves 20 ms less around the scan moves. The meshes themselves agree."
+ },
+ {
+  "config": "commissioning *", "step": "QUERY_ENDSTOPS", "field": "responses.0", "old": "x:open y:open z:open dual_carriage:open", "new": "stepper_x:open stepper_y:open stepper_z:open dual_carriage:open",
+  "reason": "Klipper v0.14.0 names end stops after their steppers. No RatOS macro reads these names."
+ },
+ {
+  "config": "commissioning *", "step": "PID_CALIBRATE_*", "field": "responses.*", "old": "// PID parameters: *", "new": "// PID parameters: *",
+  "reason": "Klipper v0.14.0 corrected the PID calibration (half the power amplitude, hysteresis 2.5 instead of 5 C), so a new calibration gives other values. Saved values keep their meaning."
+ },
+ {
+  "config": "commissioning *", "step": "OSCILLATE *", "field": "responses.*", "old": "// Completed resonance generation for axis=*", "new": "// Completed resonance generation for axis=*,0.000 axis",
+  "reason": "Klipper v0.14.0 can shake Z as well and prints a third number."
+ },
+ {
+  "config": "resonances *", "step": "*", "field": "*position.1", "within": 0.14,
+  "reason": "Klipper v0.14.0 corrected the last deceleration of TEST_RESONANCES (a2b78ef98): the toolhead now stops in the direction of motion instead of going back, .139 mm further along with these settings. It stays there until the next absolute move."
+ },
+ {
+  "config": "resonances *", "step": "*", "field": "steppers.*.commanded", "within": 0.14,
+  "reason": "Klipper v0.14.0 corrected the last deceleration of TEST_RESONANCES (a2b78ef98): the toolhead now stops in the direction of motion instead of going back, .139 mm further along with these settings. It stays there until the next absolute move."
+ },
+ {
+  "config": "resonances *", "step": "*", "field": "steppers.*.mcu", "within": 13,
+  "reason": "Klipper v0.14.0 corrected the last deceleration of TEST_RESONANCES (a2b78ef98): the toolhead now stops in the direction of motion instead of going back, .139 mm further along with these settings. It stays there until the next absolute move."
+ },
+ {
+  "config": "resonances *", "step": "*", "field": "steppers.*.travel", "within": 37,
+  "reason": "Klipper v0.14.0 corrected the last deceleration of TEST_RESONANCES (a2b78ef98): the toolhead now stops in the direction of motion instead of going back, .139 mm further along with these settings. It stays there until the next absolute move."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "*", "field": "steppers.stepper_x1.commanded", "within": 0.2,
+  "reason": "As above. Its belt test ends on a diagonal, and its motors take 320 steps per mm instead of 80."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "*", "field": "*position.0", "within": 0.14,
+  "reason": "As above. Its belt test ends on a diagonal, and its motors take 320 steps per mm instead of 80."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "*", "field": "steppers.*.mcu", "within": 63,
+  "reason": "As above. Its belt test ends on a diagonal, and its motors take 320 steps per mm instead of 80."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "*", "field": "steppers.*.travel", "within": 63,
+  "reason": "As above. Its belt test ends on a diagonal, and its motors take 320 steps per mm instead of 80."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "MEASURE_COREXY_BELT_TENSION", "field": "responses.*", "old": "// Writing raw accelerometer data to *_data_axis=1.000,*", "new": "// Writing raw accelerometer data to *_data_axis=1.000,*,0.000_belt-tension-*er.csv file",
+  "reason": "Klipper v0.14.0 puts a third number into the file name. RatOS's script searches for raw_data_axis*_belt-tension-*.csv."
+ },
+ {
+  "config": "resonances v-core-4-hybrid-500", "step": "GENERATE_SHAPER_GRAPHS", "field": "responses.*", "old": "// Resonances data written to *.csv file", "new": "// Resonances data written to *.csv file",
+  "reason": "The file name holds the time of day."
  }
 ]

@@ -113,13 +113,22 @@ def _value_matches(rule, key, value):
     return rule[key] == value
 
 
+def _within(rule, old, new):
+    """A rule for a number says how large the difference may be."""
+    if "within" not in rule:
+        return True
+    return (_is_number(old) and _is_number(new)
+            and abs(old - new) <= rule["within"])
+
+
 def _is_accepted(rules, config, step, field, old, new):
     for rule in rules:
         if (fnmatchcase(config, rule.get("config", "*"))
                 and fnmatchcase(step, rule["step"])
                 and fnmatchcase(field, rule["field"])
                 and _value_matches(rule, "old", old)
-                and _value_matches(rule, "new", new)):
+                and _value_matches(rule, "new", new)
+                and _within(rule, old, new)):
             return True
     return False
 
