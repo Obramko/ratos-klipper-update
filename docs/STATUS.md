@@ -11,8 +11,8 @@ Updated 2026-12-27. This page says what is going on and what waits for a decisio
 | Phase correction | Waits until the printer passes the whole test plan | [UPGRADE.md](../UPGRADE.md) |
 | RatOS bugs 1 to 5 | Fixed on local branches, offline tests pass. Nothing is pushed | Below |
 | RatOS bug 6 | Found, not fixed | [PLAN.md](../PLAN.md), section 12 |
-| Moonraker login in the configurator, VAOC and Realtime Analysis | Research in progress | `moonraker-auth.md`, to come |
-| Vanilla Fluidd compared with the RatOS fork | Research in progress | `fluidd-fork.md`, to come |
+| Moonraker login in the configurator, VAOC and Realtime Analysis | Research done, nothing implemented. The login can be taken from Fluidd | [moonraker-auth.md](moonraker-auth.md) |
+| Vanilla Fluidd compared with the RatOS fork | Research done, from code only. Vanilla is enough for printing with two toolheads | [fluidd-fork.md](fluidd-fork.md) |
 
 ## RatOS bug fixes
 
@@ -32,3 +32,5 @@ Each branch has one commit on top of `v2.1.x-development` (9a820c03) of Rat-OS/R
 2. Pushing the five branches and opening the pull requests: the workflow is to be discussed first.
 3. Whether the fix for bug 1 also goes into the ported configurator before the printer is upgraded. Without it, Klipper can still crash at startup with vanilla Fluidd open.
 4. Whether to fix bug 6. It does not affect this printer.
+5. Moonraker login: whether to start, and with which steps. Steps 1 (browser) and 2 (the configurator's own requests) belong together. Step 3 puts the configurator's own API behind the login; today anyone on the network can use it without one.
+6. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.

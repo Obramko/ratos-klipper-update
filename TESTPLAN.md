@@ -228,6 +228,8 @@ Leave the printer alone with motors on for a minute, then `M84` and `G28` again.
 
 ## 9. VAOC
 
+The VAOC page does not work while Moonraker has `force_logins: True`, before the upgrade as well as after it. See the workaround and what it exposes in [docs/moonraker-auth.md](docs/moonraker-auth.md#workaround-available-today), and undo it after the calibration.
+
 Open the VAOC page in the RatOS configurator and start a calibration without changing anything yet.
 
 - The right toolhead and then the left one must arrive over the camera.
