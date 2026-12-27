@@ -113,7 +113,7 @@ If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That
 - **Homing Z** prints two `probe at` lines.
 - **Right after `G28 X`** the left carriage may be limited by the parked right one. With your `safe_distance: 55` this changes nothing.
 - **`QUERY_ENDSTOPS`** says `stepper_x` instead of `x`.
-- **`PID_CALIBRATE`** now gives values about half as large. Your saved values keep working.
+- **`PID_CALIBRATE`** now gives smaller values, down to about half, because Klipper corrected the calculation. Your saved values keep working, there is no need to calibrate again.
 - **Input shapers** of the EI types were redefined. Measure again after the test plan with `GENERATE_SHAPER_GRAPHS` and enter the values as `variable_shaper_*`, as before. **Never put values into `[input_shaper]`:** on a printer with a second carriage the new Klipper then refuses to start.
 - **`PROBE` and `PROBE_ACCURACY`** print heights relative to the bed, not to the probe offset.
 

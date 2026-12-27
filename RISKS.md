@@ -15,7 +15,7 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 | New firmware on the boards | It was compiled and its commands were compared, not flashed | A board does not answer. The old firmware can be flashed again | UPGRADE step 5 |
 | Load on the Raspberry Pi | Tests ran on a PC | `Timer too close` in long prints | TESTPLAN 11 |
 | Adaptive heat soak | Needs live temperature drift. It is off in the owner's config | Wrong or endless soaking for those who use it | Not in the test plan |
-| Resonance measurement results | No accelerometer data. Only the motion was compared | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
+| Resonance measurement results | No accelerometer. The motion was compared, and the way from made-up samples to the finished graphs, including the RatOS scripts that draw them | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
 | Phase correction itself | Needs motor angles and an accelerometer | Correction does not help or makes noise worse | After the test plan |
 | VAOC camera page | Only the G-code side ran | Page does not work | TESTPLAN 9 |
 | `ratos-update.sh`, `ratos flash`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
@@ -25,6 +25,7 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 - **Range after `G28 X`.** The new Klipper applies `safe_distance` to the left carriage at once; the old one gave it the full range. It is the stricter side. No effect with `safe_distance: 55`.
 - **Z positions after probing** differ by at most one Z step (0.0015 mm). The probe timing is different.
 - **`RESTORE_DUAL_CARRIAGE_STATE MOVE=0`** loses a fraction of a step, a few microsteps at most until the next homing. That is how v0.14.0 does it. RatOS never uses `MOVE=0`.
+- **`MEASURE_COREXY_BELT_TENSION` and `GENERATE_SHAPER_GRAPHS`** leave the toolhead .14 mm further along, because Klipper corrected the last deceleration of the test. For the same data, Klipper now recommends slightly different frequencies (.2 Hz in the test).
 - **`GENERATE_RESONANCES`** ends up to 1 mm away from where the old version ended, because Klipper changed the sweep.
 - **Console text:** see UPGRADE, "What is different afterwards".
 
