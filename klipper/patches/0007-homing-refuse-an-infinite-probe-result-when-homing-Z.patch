@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 02:06:12 +0200
+Subject: [PATCH] homing: refuse an infinite probe result when homing Z
+
+Beacon reports an infinite distance when the toolhead stopped outside of
+its calibrated range, for example because something metal was close to the
+coil. Up to v0.12.0 Beacon's own homing code turned that into an error.
+Homing through a probe session now takes the result as the new Z position,
+and step generation then sends stray steps to the Z motors until Klipper
+shuts down.
+---
+ klippy/extras/homing.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/klippy/extras/homing.py b/klippy/extras/homing.py
+index 445cccae1..07c091ae8 100644
+--- a/klippy/extras/homing.py
++++ b/klippy/extras/homing.py
+@@ -258,6 +258,9 @@ class Homing:
+         gcmd = self._create_probe_gcmd(attempt_num, probe_speed)
+         probe_session.run_probe(gcmd)
+         ppos = probe_session.pull_probed_results()[0]
++        if math.isinf(ppos.bed_z):
++            raise self.printer.command_error(
++                "Toolhead stopped outside of the probe's range")
+         # Update toolhead position
+         curpos = self.toolhead.get_position()
+         curpos[2] -= ppos.bed_z

@@ -24,11 +24,16 @@ class SimulatedBeacon:
     SAMPLE_RATE = 1000.
     TEMPERATURE = 40.
     TILT = (0., .3, -.2)
+    OBSTACLE_AT = 20.
 
     def __init__(self, printer, module):
         self.printer = printer
         self.module = module
         self.contact_offset = .02
+        # Something metal held under the coil while the bed comes up: its
+        # distance on the scale of the nozzle's gap (0 = level with the tip).
+        # It is pushed in when the bed is OBSTACLE_AT mm away.
+        self.obstacle = None
         self.response = None
         sim = self
         probe = module.BeaconProbe
@@ -73,8 +78,12 @@ class SimulatedBeacon:
         if isinstance(endstop, self.module.BeaconContactEndstopWrapper):
             above = self.gap(x, y, z) - self.contact_offset
         else:
+            stop = self.trigger_gap(beacon)
+            if self.obstacle is not None:
+                start = self.printer.lookup_object("toolhead").get_position()
+                stop = min(self.OBSTACLE_AT, self.gap(*start[:3]))
             above = (self.gap(x + beacon.x_offset, y + beacon.y_offset, z)
-                     - self.trigger_gap(beacon))
+                     - stop)
         if above > 0.:
             raise self.printer.command_error(
                 "No trigger on probe after full movement")
@@ -132,7 +141,10 @@ class SimulatedBeacon:
     def sample(self, beacon, time):
         pos = list(beacon._get_position_at_time(time))
         x, y = pos[0] + beacon.x_offset, pos[1] + beacon.y_offset
-        freq = self.frequency(beacon, self.gap(x, y, pos[2]))
+        gap = self.gap(x, y, pos[2])
+        if self.obstacle is not None and gap < self.OBSTACLE_AT + .5:
+            gap = min(gap, self.obstacle)
+        freq = self.frequency(beacon, gap)
         dist = beacon.freq_to_dist(freq, self.TEMPERATURE)
         count = beacon.freq_to_count(freq)
         sample = {"temp": self.TEMPERATURE, "time": time, "pos": pos,
@@ -329,6 +341,9 @@ class DiffTest:
         if name == 'motor_off':
             stepper_enable = self.printer.lookup_object('stepper_enable')
             stepper_enable.motor_off()
+        elif name.startswith('obstacle '):
+            value = name.split()[1]
+            self.beacon.obstacle = None if value == 'off' else float(value)
         else:
             raise self.printer.command_error("unknown call %s" % (name,))
 

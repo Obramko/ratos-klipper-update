@@ -1,4 +1,5 @@
 """RatOS's homing override and named offsets on the ported stack."""
+import re
 import unittest
 
 import stack
@@ -28,6 +29,66 @@ class HomingOffsetsTest(unittest.TestCase):
             self.assertGreater(new[1]["position"][2], 0)
             self.assertIn("Must home axis first", new[2]["error"])
             self.assertEqual(new[3]["homed_axes"], "xy")
+
+    def test_metal_under_the_probe_stops_z_homing(self):
+        # The spatula test of TESTPLAN.md: held level with the nozzle or a
+        # bit lower it looks like the bed, closer to the coil it is outside
+        # of Beacon's calibration. Then homing must fail, not go on with an
+        # infinite position.
+        for distance, homed in ((1, "xyz"), (-1, "")):
+            obstacle = "obstacle %d" % distance
+            old, new, found = both(OWNER, (
+                steps("G28 X", "G28 Y") + [{"name": obstacle,
+                                            "call": obstacle}]
+                + steps("G28 Z", "M400")
+                + [{"name": "obstacle off", "call": "obstacle off"}]
+                + steps("G28")), probed=True)
+            for result in (old, new):
+                self.assertEqual(result[4]["homed_axes"], homed)
+                self.assertEqual(bool(result[4]["error"]), not homed)
+                self.assertGreater(result[4]["gap"], 19.)
+                self.assertIsNone(result[7]["error"])
+                self.assertAlmostEqual(result[7]["gap"], 15., 1)
+
+    def test_vaoc_nozzle_switch(self):
+        # Offline the switch always triggers at the end of the move, so this
+        # compares the moves, the samples and the results, not the trigger.
+        probe = steps(
+            "G28", "G90", "G1 X200 Y30 Z50 F6000", "Z_OFFSET_QUERY_PROBE",
+            "_VAOC_Z_OFFSET_PROBE_CURRENT_POSITION", "G1 Z50",
+            "_VAOC_Z_OFFSET_PROBE_SAVE_PROBE_RESULT",
+            "Z_OFFSET_PROBE_ACCURACY SAMPLES=4", "G1 X300 Z50", "G28 X",
+            "Z_OFFSET_PROBE", "G28 Z")
+        for step in probe:
+            step["status"] = ["z_offset_probe"]
+        old, new, found = both(OWNER, probe)
+        self.assertEqual([f for f in found if "probe at" not in f], [])
+        self.assertIsNone(new[5]["error"])
+        self.assertIn("last_z_result", new[5]["status"]["z_offset_probe"])
+        self.assertLess(new[5]["position"][2], 50.)
+        # The same with the right toolhead
+        old, new, found = both(OWNER, steps(
+            "G28", "SET_DUAL_CARRIAGE CARRIAGE=1", "G90",
+            "G1 X350 Y30 Z50 F6000", "Z_OFFSET_PROBE", "G1 Y60 Z50"))
+        self.assertEqual(found, [])
+
+    def test_position_is_read_back_from_the_motors(self):
+        # On the printer a trigger in the middle of a move is turned into a
+        # position this way; offline every trigger is at the end of a move.
+        # The right carriage starts at its end: COPY can only go left from
+        # there, and MIRROR only right.
+        for select, x in (("CARRIAGE=0", 80), ("CARRIAGE=1", 350),
+                          ("CARRIAGE=1 MODE=COPY", 60),
+                          ("CARRIAGE=1 MODE=MIRROR", 80)):
+            old, new, found = both(OWNER, steps(
+                "G28", "G90", "G1 X70 F6000", "SET_DUAL_CARRIAGE " + select,
+                "G1 X%d Y130 Z50" % x, "GET_POSITION"))
+            self.assertEqual(found, [])
+            read = re.search(r"kinematic: X:(\S+) Y:(\S+)",
+                             "\n".join(new[6]["responses"]))
+            self.assertIsNone(new[5]["error"])
+            for value, wanted in zip(read.groups(), (x, 130)):
+                self.assertAlmostEqual(float(value), wanted, delta=.0125)
 
     def test_motor_off_resets_offsets_without_error(self):
         old, new, found = both(OWNER, with_offsets(

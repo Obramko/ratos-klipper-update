@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rebuild the Klipper fork: the pinned upstream release plus RatOS's six
-# commits from klipper/patches/. The commit ids are reproducible.
+# Rebuild the Klipper fork: the pinned upstream release plus the
+# commits in klipper/patches/ (RatOS's six and one of ours). The commit ids are reproducible.
 # Usage: build-klipper-fork.sh [target directory, default build/new/klipper]
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 target="$(realpath -m "${1:-$BUILD/new/klipper}")"
