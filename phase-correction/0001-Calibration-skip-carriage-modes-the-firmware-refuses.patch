@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Vadym Abramchuk <vadym@dev-branch.com>
+From: Vadym Abramchuk <abramm@gmail.com>
 Date: Sun, 27 Dec 2026 01:12:36 +0200
 Subject: [PATCH] Calibration: skip carriage modes the firmware refuses
 

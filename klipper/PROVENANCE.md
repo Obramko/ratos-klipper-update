@@ -5,7 +5,7 @@
 | Base | Klipper release `v0.14.0`, commit `c9559fa04ec6b11fb1a9a1610903546319fcf310` |
 | Added | the six commits RatOS keeps on its own fork (`Rat-OS/klipper`, branch `ratos/v2.1.x`, `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da`), re-applied in `patches/` with their author, and one of our own (0007) |
 | Files changed | `klippy/extras/bed_mesh.py`, `klippy/extras/gcode_macro.py`, `klippy/extras/homing.py` |
-| Result | `4b7ca21bc4c59e7f520fdcce83116f4726d2add8`, tree `1c57a6a6238f32b4c6c7ce5e962aaba1cc70b326` |
+| Result | `74a002d5ceceb0c1e813b3d1e648cb29c364d07b`, tree `1c57a6a6238f32b4c6c7ce5e962aaba1cc70b326` |
 | Rebuild | `scripts/build-klipper-fork.sh`; the ids above come out the same every time |
 
 The firmware sources are those of the release: no patch touches `src/`.

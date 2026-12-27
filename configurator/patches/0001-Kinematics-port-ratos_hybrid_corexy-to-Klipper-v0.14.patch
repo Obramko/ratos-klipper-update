@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Vadym Abramchuk <vadym@dev-branch.com>
+From: Vadym Abramchuk <abramm@gmail.com>
 Date: Sun, 27 Dec 2026 01:01:26 +0200
 Subject: [PATCH] Kinematics: port ratos_hybrid_corexy to Klipper v0.14.0
 

@@ -20,15 +20,15 @@ Each branch has one commit on top of `v2.1.x-development` (9a820c03) of Rat-OS/R
 
 | # | Branch | Commit | Pull request text |
 |---|---|---|---|
-| 1 | `fix/ratos-status-before-connect` | 53bd17e2 | [text](upstream-prs/1-ratos-status-before-connect.md) |
-| 2 | `fix/vaoc-led-setup-helper` | 524f9db7 | [text](upstream-prs/2-vaoc-led-setup-helper.md) |
-| 3 | `fix/hybrid-corexy-config-error` | c5e5314f | [text](upstream-prs/3-hybrid-corexy-config-error.md) |
-| 4 | `fix/vaoc-move-limit` | 33988293 | [text](upstream-prs/4-vaoc-move-limit.md) |
-| 5 | `fix/vaoc-z-offset-toolhead-message` | cbe018f6 | [text](upstream-prs/5-vaoc-z-offset-toolhead-message.md) |
+| 1 | `fix/ratos-status-before-connect` | 22804712 | [text](upstream-prs/1-ratos-status-before-connect.md) |
+| 2 | `fix/vaoc-led-setup-helper` | 100dcb2f | [text](upstream-prs/2-vaoc-led-setup-helper.md) |
+| 3 | `fix/hybrid-corexy-config-error` | 5b94ea34 | [text](upstream-prs/3-hybrid-corexy-config-error.md) |
+| 4 | `fix/vaoc-move-limit` | 6c13f4be | [text](upstream-prs/4-vaoc-move-limit.md) |
+| 5 | `fix/vaoc-z-offset-toolhead-message` | 7b79e196 | [text](upstream-prs/5-vaoc-z-offset-toolhead-message.md) |
 
 ## Decisions for the owner
 
 1. Bug 2: the branch removes the unused `vaoc_led.py`. The alternative is to repair it, but RatOS would also have to register it again.
-2. Pushing the five branches and opening the pull requests. Check first which email address the commits should carry, because it becomes public upstream.
+2. Pushing the five branches and opening the pull requests: the workflow is to be discussed first.
 3. Whether the fix for bug 1 also goes into the ported configurator before the printer is upgraded. Without it, Klipper can still crash at startup with vanilla Fluidd open.
 4. Whether to fix bug 6. It does not affect this printer.

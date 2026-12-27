@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Vadym Abramchuk <vadym@dev-branch.com>
+From: Vadym Abramchuk <abramm@gmail.com>
 Date: Sun, 27 Dec 2026 01:07:54 +0200
 Subject: [PATCH] Updates: follow the Klipper v0.14.0 based forks
 
@@ -27,7 +27,7 @@ index c6f8085..e81d808 100644
  [update_manager klipper]
  channel: dev
 -pinned_commit: 2817b348e23c779b68ae5f27f2b9b9af8cfcf0da
-+pinned_commit: 4b7ca21bc4c59e7f520fdcce83116f4726d2add8
++pinned_commit: 74a002d5ceceb0c1e813b3d1e648cb29c364d07b
  
  [update_manager moonraker]
  channel: dev
