@@ -18,6 +18,7 @@ Patches and scripts that move RatOS 2.1.3 from its Klipper v0.12.0-402 to Klippe
 | `configurator/patches` | Nine patches for RatOS's Klipper modules and update scripts |
 | `phase-correction` | A fix and issue text for the plugin's author |
 | `scripts`, `tests` | Build scripts and offline checks |
+| [docs/STATUS.md](docs/STATUS.md) | What is going on now, and open decisions |
 | [PLAN.md](PLAN.md) | The audit, the decisions, RatOS bugs found on the way |
 
 The forked repositories themselves are not stored here, only how to derive them.
