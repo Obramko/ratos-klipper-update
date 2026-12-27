@@ -62,7 +62,7 @@ This is RatOS's own update script. It moves `~/klipper` to the fork and links th
 git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD
 ```
 
-Expected: `v0.14.0-7-g4b7ca21bc` and `4b7ca21bc4c59e7f520fdcce83116f4726d2add8`.
+Expected: `v0.14.0-7-g4b7ca21b` (Git may show one more character) and `4b7ca21bc4c59e7f520fdcce83116f4726d2add8`.
 
 ```bash
 sudo systemctl restart moonraker
