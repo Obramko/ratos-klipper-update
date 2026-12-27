@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <vadym@dev-branch.com>
+Date: Sun, 27 Dec 2026 10:49:38 +0200
+Subject: [PATCH] Belt tension graphs: drop graph_accelerometer.py's -c option
+
+Klipper removed the option: the script now compares its input files
+whenever there is more than one. With -c it stops with a usage error and
+no graph is made.
+---
+ configuration/scripts/generate-belt-tension-graph.sh      | 2 +-
+ configuration/scripts/idex-generate-belt-tension-graph.sh | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/configuration/scripts/generate-belt-tension-graph.sh b/configuration/scripts/generate-belt-tension-graph.sh
+index aa4deee1..64157e20 100755
+--- a/configuration/scripts/generate-belt-tension-graph.sh
++++ b/configuration/scripts/generate-belt-tension-graph.sh
+@@ -20,5 +20,5 @@ NEWUPPER=$(find /tmp -name "raw_data_axis*_belt-tension-upper.csv" -printf '%T@
+ NEWLOWER=$(find /tmp -name "raw_data_axis*_belt-tension-lower.csv" -printf '%T@ %p\n' 2> /dev/null | sort -n | tail -1 | cut -f2- -d" ")
+ 
+ "${KLIPPER_DIR}"/scripts/graph_accelerometer.py \
+-    -c "$NEWLOWER" "$NEWUPPER" \
++    "$NEWLOWER" "$NEWUPPER" \
+     -o "${outdir}/belt-tension-resonances-$( date +'%Y-%m-%d-%H%M%S' ).png"
+diff --git a/configuration/scripts/idex-generate-belt-tension-graph.sh b/configuration/scripts/idex-generate-belt-tension-graph.sh
+index 386436cb..c756765b 100755
+--- a/configuration/scripts/idex-generate-belt-tension-graph.sh
++++ b/configuration/scripts/idex-generate-belt-tension-graph.sh
+@@ -86,7 +86,7 @@ then
+ 		fi
+ 	fi
+ 
+-	"${KLIPPER_DIR}"/scripts/graph_accelerometer.py -c /tmp/*_y_belt_tension.csv -o "${outdir}/y_tension_comparison_${DATE}.png"
++	"${KLIPPER_DIR}"/scripts/graph_accelerometer.py /tmp/*_y_belt_tension.csv -o "${outdir}/y_tension_comparison_${DATE}.png"
+ fi
+ if [ $DISABLE_X -eq 0 ]
+ then
+@@ -113,5 +113,5 @@ then
+ 		mv /tmp/raw_data_x_toolboard_t1_t1.csv /tmp/right_x_belt_tension.csv
+ 	fi
+ 
+-	"${KLIPPER_DIR}"/scripts/graph_accelerometer.py -c /tmp/*_x_belt_tension.csv -o "${outdir}/x_tension_comparison_${DATE}.png"
++	"${KLIPPER_DIR}"/scripts/graph_accelerometer.py /tmp/*_x_belt_tension.csv -o "${outdir}/x_tension_comparison_${DATE}.png"
+ fi

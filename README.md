@@ -15,7 +15,7 @@ Patches and scripts that move RatOS 2.1.3 from its Klipper v0.12.0-402 to Klippe
 |---|---|
 | [fork.conf](fork.conf) | Every pinned version and fork name |
 | `klipper/patches` | RatOS's six Klipper commits, re-applied to v0.14.0, and one safety check ([where they come from](klipper/PROVENANCE.md)) |
-| `configurator/patches` | Eight patches for RatOS's Klipper modules and update scripts |
+| `configurator/patches` | Nine patches for RatOS's Klipper modules and update scripts |
 | `phase-correction` | A fix and issue text for the plugin's author |
 | `scripts`, `tests` | Build scripts and offline checks |
 | [PLAN.md](PLAN.md) | The audit, the decisions, RatOS bugs found on the way |
@@ -41,3 +41,5 @@ tests/run_all.sh 3ccd2e6ef943406d1819cf9aaeedeec1fe78030c
 ```
 
 The comparison runs the same G-code on the old and the new stack and compares every stepper's position after each command. The first run records the old stack in `build/reference`.
+
+`tests/test_commissioning.py` takes three V-Core 4 IDEX configs through [Rat Rig's commissioning guide](https://wiki.ratrig.com/products/v-core-4-1/commissioning-guide/idex/02-sanity-check), from the first jog to the first prints. Every restart in the guide is a new Klipper process that starts from the files the previous one saved. The steps are in `tests/commissioning.py`.
