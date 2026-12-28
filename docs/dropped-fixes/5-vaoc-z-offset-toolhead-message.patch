@@ -1,0 +1,28 @@
+From 7b79e196dbe7c384651a5c8c10bda7bea36e4fac Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Sun, 27 Dec 2026 13:31:44 +0200
+Subject: [PATCH] fix(vaoc): show the toolhead number in the z-offset message
+
+The message printed after probing the secondary toolhead used a variable
+that is not defined in this macro, so it read "T offset set: Z ...".
+Use the toolhead number the macro already has.
+---
+ configuration/macros/idex/vaoc.cfg | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/configuration/macros/idex/vaoc.cfg b/configuration/macros/idex/vaoc.cfg
+index b60945b5..f1b2377a 100644
+--- a/configuration/macros/idex/vaoc.cfg
++++ b/configuration/macros/idex/vaoc.cfg
+@@ -642,7 +642,7 @@ gcode:
+ 			# move to z-control point
+ 			G0 Z{svv.idex_zcontrolpoint|float} F{z_speed}
+ 
+-			RATOS_ECHO PREFIX="VAOC" MSG={'"T%s offset set: Z %.6f"' % (t, z)}
++			RATOS_ECHO PREFIX="VAOC" MSG={'"T%s offset set: Z %.6f"' % (toolhead, z)}
+ 
+ 		{% endif %}
+ 
+-- 
+2.53.0
+

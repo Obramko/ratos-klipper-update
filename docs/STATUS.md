@@ -4,44 +4,53 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 
 ## Work
 
-| Topic | State | Where |
-|---|---|---|
-| Port to Klipper v0.14.0 | Done and checked offline. Both forks are pushed. Not on the printer yet: the upgrade waits for the fix of bug 1 and the Moonraker login | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
-| Hardware tests | Not started, follow the upgrade | [TESTPLAN.md](../TESTPLAN.md) |
-| Phase correction | Waits until the printer passes the whole test plan | [UPGRADE.md](../UPGRADE.md) |
-| RatOS bug 1 | Goes upstream and into the port. Fixed on a local branch, not in the port yet, not pushed | Below |
-| RatOS bugs 2 to 6 | Dropped by the owner on 2026-12-28: neither fixed in the port nor reported | [PLAN.md](../PLAN.md), section 12 |
-| Moonraker login in the configurator, VAOC and Realtime Analysis | All three steps accepted on 2026-12-28: browser, server, and a login for the configurator's own API. Not started. Goes to the printer together with the Klipper upgrade | [moonraker-auth.md](moonraker-auth.md) |
-| Vanilla Fluidd compared with the RatOS fork | Research done, from code only. Vanilla is enough for printing with two toolheads | [fluidd-fork.md](fluidd-fork.md) |
-
-## RatOS bug fixes
-
-Each branch has one commit on top of `v2.1.x-development` (9a820c03) of Rat-OS/RatOS-configurator and no port changes. The branches exist only in the local clone, in the worktrees `upstream/bugs/1` to `5`. The tests in `tests/ratos_bugs` need those worktrees and the stacks `build/bug1` to `5`, so `tests/run_all.sh` does not run them.
-
-The branches of bugs 2 to 5 stay local and unused.
-
-| # | Branch | Commit | Pull request text |
+| Topic | State | Who | Where |
 |---|---|---|---|
-| 1 | `fix/ratos-status-before-connect` | 22804712 | [text](upstream-prs/1-ratos-status-before-connect.md) |
-| 2 | `fix/vaoc-led-setup-helper` | 100dcb2f | [text](upstream-prs/2-vaoc-led-setup-helper.md) |
-| 3 | `fix/hybrid-corexy-config-error` | 5b94ea34 | [text](upstream-prs/3-hybrid-corexy-config-error.md) |
-| 4 | `fix/vaoc-move-limit` | 6c13f4be | [text](upstream-prs/4-vaoc-move-limit.md) |
-| 5 | `fix/vaoc-z-offset-toolhead-message` | 7b79e196 | [text](upstream-prs/5-vaoc-z-offset-toolhead-message.md) |
+| Port to Klipper v0.14.0 | Checked offline, both forks pushed, not on the printer. **One gap found on 2026-12-28:** the configurator's board version check fails on the new Klipper, see below | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
+| RatOS bug 1, crash at startup | Fixed on a branch. Has to go into the port and upstream | Session `bug1-fluidd` | [Text](upstream-prs/1-ratos-status-before-connect.md) |
+| Moonraker login | Accepted: browser, server, and a login for the configurator's own API | Session `moonraker-auth` | [moonraker-auth.md](moonraker-auth.md) |
+| Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Not started | [fluidd-fork.md](fluidd-fork.md) |
+| Flashing boards from the configurator with the new Klipper | To be verified, one failure known | Not started | Below |
+| README in English and Ukrainian | Accepted | Not started | Below |
+| Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
+| Phase correction | After the whole test plan | Owner | [UPGRADE.md](../UPGRADE.md) |
+| Switching between Klipper and Kalico | Idea for a late stage, perhaps through the `ratos` command | Not started | |
+| RatOS bugs 2 to 6 | Not being fixed | | [dropped-fixes](dropped-fixes/README.md) |
 
-Bug 1 is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. No upstream reports were found for the other bugs.
+Everything goes to the printer in one upgrade: Klipper, the configurator with the login, and Fluidd.
 
-How these become issues and pull requests: [WORKFLOW.md](WORKFLOW.md). The texts above were written before it and still lack the section on the use of AI.
+## The board version check
 
-## Next steps
+`src/scripts/check-version.py` in the configurator talks to a board through Klipper's own classes. It passes the serial link to `mcu.CommandQueryWrapper`, and Klipper v0.14.0 expects a connection helper there. Running that step with a fake serial link works on the old Klipper and fails on the new one: `object has no attribute 'get_serial'`.
 
-1. Add the fix for bug 1 to the ported configurator, rebuild it and push the fork.
-2. Bug 1 upstream: fill in a comment for issue 152, then the pull request. The owner submits both.
-3. Moonraker login, on two branches from upstream without port changes: the first with steps 1 and 2 of the research, the second on top of it with step 3, the login for the configurator's own API. The fork gets both at once; RatOS is offered them one after the other. The work changes the web app, so the fork will carry its own build of it instead of RatOS's.
-4. Update UPGRADE.md, ROLLBACK.md, TESTPLAN.md and RISKS.md for the login. The backup in UPGRADE.md already includes Moonraker's database, which holds the configurator's settings.
-5. The owner upgrades the printer and runs the test plan.
+- The hardware page will call every board "detected but is unresponsive". Its "Flash again" button does not use the check.
+- `ratos flash` does not use the check either.
+- Compiling was tested for the owner's boards. Flashing itself was not.
+
+Still to do: fix the script, test it against a simulated board, and read the rest of the compile and flash path (`klipper-compile.sh`, `flash-path.sh`, `dfu-flash.sh`, `make flash`) against v0.14.0.
+
+## RatOS bug 1
+
+Branch `fix/ratos-status-before-connect`, commit 22804712, on top of `v2.1.x-development` (9a820c03) without port changes. It is only in the local clone, worktree `upstream/bugs/1`. The tests in `tests/ratos_bugs` need the worktrees `upstream/bugs/1` to `5` and the stacks `build/bug1` to `5`, so `tests/run_all.sh` does not run them.
+
+It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. So: a comment there, then the pull request. The owner submits both.
+
+## Moonraker login
+
+Two branches from upstream without port changes: the first with steps 1 and 2 of the research, the second on top of it with step 3. Our fork gets both at once; RatOS is offered them one after the other. The work changes the web app, so our fork will carry its own build of it instead of RatOS's.
 
 Step 3 closes a hole that others have too, and the RatOS repository has neither a security policy nor private vulnerability reports. A maintainer is told privately before a public issue describes it.
 
-## Decisions for the owner
+## Fluidd fork
 
-1. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.
+The owner's `printer.cfg` has `variable_spool_id` in both tool macros, so the old fork's failure to save a spool on Klipper v0.14.0 does concern this printer. The two panels that do nothing (toolhead remapping and spool joining) are the first candidates to leave out.
+
+## README
+
+To be rewritten in English and Ukrainian: friendly, with emoji. It has to say:
+
+- the purpose: RatOS on a current Klipper. Phase correction was only the trigger, not the goal;
+- every change compared with upstream, each with links to its issue and pull request and their state;
+- how to move from stock RatOS to this and back.
+
+When something is merged upstream, its state is updated there.

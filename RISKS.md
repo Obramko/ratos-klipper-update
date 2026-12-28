@@ -17,6 +17,7 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 | Adaptive heat soak | Needs live temperature drift. It is off in the owner's config | Wrong or endless soaking for those who use it | Not in the test plan |
 | Resonance measurement results | No accelerometer. The motion was compared, and the way from made-up samples to the finished graphs, including the RatOS scripts that draw them | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
 | Phase correction itself | Needs motor angles and an accelerometer | Correction does not help or makes noise worse | After the test plan |
+| Board version check on the configurator's hardware page | **Known to fail** on Klipper v0.14.0, to be fixed before the upgrade, see [STATUS](docs/STATUS.md#the-board-version-check) | Every board is shown as unresponsive | UPGRADE step 5 |
 | VAOC camera page | Only the G-code side ran | Page does not work | TESTPLAN 9 |
 | `ratos-update.sh`, `ratos flash`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
 

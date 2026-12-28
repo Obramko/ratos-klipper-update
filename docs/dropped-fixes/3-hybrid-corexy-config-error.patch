@@ -1,0 +1,53 @@
+From 5b94ea342e30e102491863ec60decf86f4a07379 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Sun, 27 Dec 2026 13:33:36 +0200
+Subject: [PATCH] fix(kinematics): report a config error for more than two
+ motors on a hybrid corexy X rail
+
+The kinematics class has no error attribute, so a third motor on the X or
+dual_carriage rail raised an AttributeError. Klipper then only showed
+"Error loading kinematics 'ratos_hybrid_corexy'". Use config.error so that
+the intended message reaches the user.
+---
+ configuration/klippy/kinematics/ratos_hybrid_corexy.py | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/configuration/klippy/kinematics/ratos_hybrid_corexy.py b/configuration/klippy/kinematics/ratos_hybrid_corexy.py
+index 89c14530..85e50127 100644
+--- a/configuration/klippy/kinematics/ratos_hybrid_corexy.py
++++ b/configuration/klippy/kinematics/ratos_hybrid_corexy.py
+@@ -27,13 +27,13 @@ class RatOSHybridCoreXYKinematics:
+             if len(self.rails[0].steppers)==2:
+                 self.rails[0].steppers[1].setup_itersolve('corexy_stepper_alloc', b'+')
+             if len(self.rails[0].steppers)>2:
+-                raise self.error("Unexpected stepper configuration")
++                raise config.error("Unexpected stepper configuration")
+         else:
+             self.rails[0].steppers[0].setup_itersolve('corexy_stepper_alloc', b'+')
+             if len(self.rails[0].steppers)==2:
+                 self.rails[0].steppers[1].setup_itersolve('corexy_stepper_alloc', b'-')
+             if len(self.rails[0].steppers)>2:
+-                raise self.error("Unexpected stepper configuration")
++                raise config.error("Unexpected stepper configuration")
+         self.rails[1].setup_itersolve('cartesian_stepper_alloc', b'y')
+         self.rails[2].setup_itersolve('cartesian_stepper_alloc', b'z')
+         ranges = [r.get_range() for r in self.rails]
+@@ -53,13 +53,13 @@ class RatOSHybridCoreXYKinematics:
+                 if len(self.rails[3].steppers)==2:
+                     self.rails[3].steppers[1].setup_itersolve('corexy_stepper_alloc', b'-')
+                 if len(self.rails[3].steppers)>2:
+-                    raise self.error("Unexpected stepper configuration")
++                    raise config.error("Unexpected stepper configuration")
+             else:
+                 self.rails[3].steppers[0].setup_itersolve('corexy_stepper_alloc', b'-')
+                 if len(self.rails[3].steppers)==2:
+                     self.rails[3].steppers[1].setup_itersolve('corexy_stepper_alloc', b'+')
+                 if len(self.rails[3].steppers)>2:
+-                    raise self.error("Unexpected stepper configuration")
++                    raise config.error("Unexpected stepper configuration")
+             dc_rail_0 = idex_modes.DualCarriagesRail(
+                     self.rails[0], axis=0, active=True)
+             dc_rail_1 = idex_modes.DualCarriagesRail(
+-- 
+2.53.0
+

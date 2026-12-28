@@ -1,0 +1,29 @@
+From 6c13f4be2301878e26d98779144fcb088697fd7e Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Sun, 27 Dec 2026 13:32:58 +0200
+Subject: [PATCH] fix(vaoc): apply the 2mm limit of _VAOC_MOVE in both
+ directions
+
+The limit compared the signed distances, so it only applied to positive
+moves: X=3 was ignored, while X=-3 moved the toolhead. Compare the
+absolute values instead. Z moves are not affected.
+---
+ configuration/macros/idex/vaoc.cfg | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/configuration/macros/idex/vaoc.cfg b/configuration/macros/idex/vaoc.cfg
+index b60945b5..5ca3fed5 100644
+--- a/configuration/macros/idex/vaoc.cfg
++++ b/configuration/macros/idex/vaoc.cfg
+@@ -511,7 +511,7 @@ gcode:
+ 		G1 Z{z} F300
+ 
+ 	{% else %}
+-		{% if x <=2 and y <=2 %}
++		{% if x|abs <= 2 and y|abs <= 2 %}
+ 			RATOS_ECHO PREFIX="VAOC" MSG={'"Move toolhead: G1 X%.6f Y%.6f F18000"' % (x, y)}
+ 			G1 X{x} Y{y} F18000			
+ 		{% endif %}
+-- 
+2.53.0
+
