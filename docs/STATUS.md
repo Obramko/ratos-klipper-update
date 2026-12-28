@@ -9,14 +9,16 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | Port to Klipper v0.14.0 | Done and checked offline. Both forks are pushed. Not on the printer yet | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | Hardware tests | Not started, the owner's next step | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | Waits until the printer passes the whole test plan | [UPGRADE.md](../UPGRADE.md) |
-| RatOS bugs 1 to 5 | Fixed on local branches, offline tests pass. Nothing is pushed | Below |
-| RatOS bug 6 | Found, not fixed | [PLAN.md](../PLAN.md), section 12 |
+| RatOS bug 1 | Goes upstream and into the port. Fixed on a local branch, not in the port yet, not pushed | Below |
+| RatOS bugs 2 to 6 | Dropped by the owner on 2026-12-28: neither fixed in the port nor reported | [PLAN.md](../PLAN.md), section 12 |
 | Moonraker login in the configurator, VAOC and Realtime Analysis | Research done, nothing implemented. The login can be taken from Fluidd | [moonraker-auth.md](moonraker-auth.md) |
 | Vanilla Fluidd compared with the RatOS fork | Research done, from code only. Vanilla is enough for printing with two toolheads | [fluidd-fork.md](fluidd-fork.md) |
 
 ## RatOS bug fixes
 
 Each branch has one commit on top of `v2.1.x-development` (9a820c03) of Rat-OS/RatOS-configurator and no port changes. The branches exist only in the local clone, in the worktrees `upstream/bugs/1` to `5`. The tests in `tests/ratos_bugs` need those worktrees and the stacks `build/bug1` to `5`, so `tests/run_all.sh` does not run them.
+
+The branches of bugs 2 to 5 stay local and unused.
 
 | # | Branch | Commit | Pull request text |
 |---|---|---|---|
@@ -30,11 +32,12 @@ Bug 1 is already reported upstream as [issue 152](https://github.com/Rat-OS/RatO
 
 How these become issues and pull requests: [WORKFLOW.md](WORKFLOW.md). The texts above were written before it and still lack the section on the use of AI.
 
+## Next steps
+
+1. Add the fix for bug 1 to the ported configurator, rebuild it and push the fork.
+2. Bug 1 upstream: fill in a comment for issue 152, then the pull request. The owner submits both.
+
 ## Decisions for the owner
 
-1. Bug 2: the branch removes the unused `vaoc_led.py`. The alternative is to repair it, but RatOS would also have to register it again.
-2. Which of the five fixes go upstream. The workflow is agreed, see [WORKFLOW.md](WORKFLOW.md).
-3. Which fixes also go into the ported configurator before the printer is upgraded. Bug 1 matters most. Without it, Klipper can still crash at startup with vanilla Fluidd open.
-4. Whether to fix bug 6. It does not affect this printer.
-5. Moonraker login: whether to start, and with which steps. Steps 1 (browser) and 2 (the configurator's own requests) belong together. Step 3 puts the configurator's own API behind the login; today anyone on the network can use it without one.
-6. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.
+1. Moonraker login: whether to start, and with which steps. Steps 1 (browser) and 2 (the configurator's own requests) belong together. Step 3 puts the configurator's own API behind the login; today anyone on the network can use it without one. Any of them changes the web app, so the fork would have to carry its own build of it; today it carries RatOS's build unchanged.
+2. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.

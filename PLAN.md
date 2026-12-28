@@ -424,6 +424,8 @@ Not part of the port. After it is done, the list is reviewed with the owner. Eac
 | 5 | After a VAOC Z offset calibration the message about the new offset lacks the toolhead number: `_VAOC_Z_OFFSET_PROBE_SAVE_PROBE_RESULT` prints the undefined variable `t` | Found by reading, seen in the commissioning test | Text only, the saved offset is right. Fixed on `fix/vaoc-z-offset-toolhead-message` |
 | 6 | With a fixed VAOC camera and `default_toolhead: 1`, `_VAOC_START` fails with "Move out of range": it puts the right toolhead on the control point, then always activates the left carriage and moves it to the same place | Found while testing bug 5 | Not fixed. Does not affect the owner's printer, which has `default_toolhead: 0` |
 
+On 2026-12-28 the owner decided to fix and report only bug 1. Bugs 2 to 6 are left as they are.
+
 The fixes are on local branches only; see [docs/STATUS.md](docs/STATUS.md).
 
 The first bug will also appear after the upgrade. If the ported printer crashes at startup with Fluidd open, compare the traceback with this entry before blaming the port.
