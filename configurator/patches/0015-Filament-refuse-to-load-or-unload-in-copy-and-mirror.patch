@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Mon, 28 Dec 2026 12:49:10 +0200
+Subject: [PATCH] Filament: refuse to load or unload in copy and mirror mode
+
+In these modes both extruder motors are synced to T0. LOAD_FILAMENT and
+UNLOAD_FILAMENT turned both motors for T0, even if T1 was cold. For T1 no
+motor turned, but the macros still reported success.
+
+The check for this was only made while a print was paused. Make it in any
+case, with the same message. Runout, clog and M600 during a copy or
+mirror print still work, because PAUSE switches to single mode first.
+---
+ configuration/macros/load_filament.cfg   | 18 ++++++++----------
+ configuration/macros/unload_filament.cfg | 18 ++++++++----------
+ 2 files changed, 16 insertions(+), 20 deletions(-)
+
+diff --git a/configuration/macros/load_filament.cfg b/configuration/macros/load_filament.cfg
+index 8607f41a..48448bf4 100644
+--- a/configuration/macros/load_filament.cfg
++++ b/configuration/macros/load_filament.cfg
+@@ -25,19 +25,17 @@ gcode:
+ 	{% if printer["dual_carriage"] is not defined %}
+ 		_DEFAULT_LOAD_FILAMENT TEMP={temp} NAME={filament_name} TYPE={filament_type} AUTOMATED={automated}
+ 	{% else %}
+-		{% if not printer.pause_resume.is_paused %}
++		{% set current_idex_mode = printer["dual_carriage"].carriage_1|lower %}
++		{% if current_idex_mode == 'copy' or current_idex_mode == 'mirror' %}
++			{action_raise_error("Loading filament in Copy or Mirror mode is not supported! Select single mode to proceed.")}
++		{% elif not printer.pause_resume.is_paused %}
+ 			{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+ 		{% else %}
+-			{% set current_idex_mode = printer["dual_carriage"].carriage_1|lower %}
+-			{% if current_idex_mode == 'copy' or current_idex_mode == 'mirror' %}
+-				{action_raise_error("Loading filament in Copy or Mirror mode is not supported! Select single mode to proceed.")}
++			{% set paused_idex_mode = printer["gcode_macro PAUSE"].idex_mode|lower %}
++			{% if paused_idex_mode == 'copy' or paused_idex_mode == 'mirror' %}
++				{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+ 			{% else %}
+-				{% set paused_idex_mode = printer["gcode_macro PAUSE"].idex_mode|lower %}
+-				{% if paused_idex_mode == 'copy' or paused_idex_mode == 'mirror' %}
+-					{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+-				{% else %}
+-					{% set toolhead = printer["gcode_macro PAUSE"].idex_toolhead|int %}
+-				{% endif %}
++				{% set toolhead = printer["gcode_macro PAUSE"].idex_toolhead|int %}
+ 			{% endif %}
+ 		{% endif %}
+ 		{% if toolhead==0 or toolhead==1 %}
+diff --git a/configuration/macros/unload_filament.cfg b/configuration/macros/unload_filament.cfg
+index ce5a7360..083cf993 100644
+--- a/configuration/macros/unload_filament.cfg
++++ b/configuration/macros/unload_filament.cfg
+@@ -28,19 +28,17 @@ gcode:
+ 	{% if printer["dual_carriage"] is not defined %}
+ 		_DEFAULT_UNLOAD_FILAMENT TEMP={temp} NAME='{filament_name}' TYPE='{filament_type}' AUTOMATED={automated}
+ 	{% else %}
+-		{% if not printer.pause_resume.is_paused %}
++		{% set current_idex_mode = printer["dual_carriage"].carriage_1|lower %}
++		{% if current_idex_mode == 'copy' or current_idex_mode == 'mirror' %}
++			{action_raise_error("Unloading filament in Copy or Mirror mode is not supported! Select single mode to proceed.")}
++		{% elif not printer.pause_resume.is_paused %}
+ 			{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+ 		{% else %}
+-			{% set current_idex_mode = printer["dual_carriage"].carriage_1|lower %}
+-			{% if current_idex_mode == 'copy' or current_idex_mode == 'mirror' %}
+-				{action_raise_error("Unloading filament in Copy or Mirror mode is not supported! Select single mode to proceed.")}
++			{% set paused_idex_mode = printer["gcode_macro PAUSE"].idex_mode|lower %}
++			{% if paused_idex_mode == 'copy' or paused_idex_mode == 'mirror' %}
++				{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+ 			{% else %}
+-				{% set paused_idex_mode = printer["gcode_macro PAUSE"].idex_mode|lower %}
+-				{% if paused_idex_mode == 'copy' or paused_idex_mode == 'mirror' %}
+-					{% set toolhead = params.TOOLHEAD|default(-1)|int %}
+-				{% else %}
+-					{% set toolhead = printer["gcode_macro PAUSE"].idex_toolhead|int %}
+-				{% endif %}
++				{% set toolhead = printer["gcode_macro PAUSE"].idex_toolhead|int %}
+ 			{% endif %}
+ 		{% endif %}
+ 		{% if toolhead==0 or toolhead==1 %}

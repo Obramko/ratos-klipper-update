@@ -134,7 +134,7 @@ The links to the configurator were missing on one page load of the fork, after 6
 
 - **fluidd-core/fluidd** accepts issues and pull requests. The bed mesh questions and the failed read of the settings belong there. Both fixes are small, so a pull request for each would do.
 - **Rat-OS/fluidd** has issues switched off and its last push was in September 2024. Only a pull request against `ratos-experimental` would be possible. The fixes here do not apply to that old code and would have to be written again. The bugs in bold in the second table would be worth it if RatOS still maintains the fork.
-- **Rat-OS/RatOS-configurator** accepts issues. `LOAD_FILAMENT` and `UNLOAD_FILAMENT` refuse copy and mirror mode while a print is paused, but not otherwise. Loading T1 in copy mode ends with "Filament load routine for T1 complete" although no motor has turned. The same check is needed outside a pause. Patch 0015 adds it to our configurator, and [the text for RatOS](upstream-prs/filament-copy-mode.md) is ready. Fluidd keeps its own block, because it explains the problem before a macro runs. `COLD_PULL` has the same condition and was not changed.
+- **Rat-OS/RatOS-configurator** accepts issues. `LOAD_FILAMENT` and `UNLOAD_FILAMENT` refuse copy and mirror mode while a print is paused, but not otherwise. Loading T1 in copy mode ends with "Filament load routine for T1 complete" although no motor has turned. The same check is needed outside a pause. Patch 0015 adds it to our configurator, and [the text for RatOS](upstream-prs/filament-copy-mode.md) is ready. Fluidd keeps its own block, because it explains the problem before a macro runs.
 
 ### Contribution rules of vanilla Fluidd
 
@@ -265,14 +265,55 @@ sudo systemctl stop moonraker && mv ~/printer_data/database ~/printer_data/datab
 
 Moonraker downloads the first file of the latest release. It compares the release's *name* with the version in `release_info.json` and finds the version to roll back to by its *tag*. All three must be the same, for example `v1.39.0-ratos.1`.
 
-1. Fork fluidd-core/fluidd as `Obramko/fluidd`. The name has to be `fluidd`.
-2. Push `ratos/v1.39.0` and make it the default branch.
-3. Enable Actions, and disable the workflow "CI" there: on pushes to `develop` and `master` it would publish a container image under the owner's account.
-4. For each release, raise the number in `version` in `package.json` (`1.39.0-ratos.2`) and commit it.
-5. Push a tag with the same version and a `v`. The workflow "Release (RatOS)" runs all checks, builds `fluidd.zip` and creates a **draft**.
-6. Read the draft and publish it. Only then does Moonraker see it.
+The first release needs no change: `package.json` already says `1.39.0-ratos.1`. The release has one file, `fluidd.zip`. Everything Moonraker needs is inside, `release_info.json` included.
 
-Vanilla's own release workflow ignores these tags. Without Actions, attach the `fluidd.zip` from the local build to a release by hand.
+**Once: the repository**
+
+1. Fork fluidd-core/fluidd as `Obramko/fluidd`. The name has to be `fluidd`.
+
+    ```bash
+    gh repo fork fluidd-core/fluidd --clone=false
+    ```
+
+2. Push the branch and make it the default one. In `upstream/fluidd-work`:
+
+    ```bash
+    git remote add fork https://github.com/Obramko/fluidd.git && git push fork ratos/v1.39.0
+    ```
+
+    ```bash
+    gh repo edit Obramko/fluidd --default-branch ratos/v1.39.0
+    ```
+
+3. Open the Actions tab and enable the workflows, which GitHub switches off in forks. Then disable "CI": on pushes to `develop` and `master` it would publish a container image under the owner's account.
+
+    ```bash
+    gh workflow disable CI -R Obramko/fluidd
+    ```
+
+**For each release**
+
+1. Raise the number in `version` in `package.json` (`1.39.0-ratos.2`), commit it and push the branch. Leave this out for the first release.
+2. Push a tag with the same version and a `v`. Actions have to be enabled before that, because the push of the tag starts the build.
+
+    ```bash
+    git tag -a v1.39.0-ratos.1 -m v1.39.0-ratos.1 && git push fork v1.39.0-ratos.1
+    ```
+
+3. The workflow "Release (RatOS)" runs all checks, builds `fluidd.zip`, compares its version with the tag and creates a **draft**.
+4. Read the draft and publish it. Only then does Moonraker see it. It must not be marked as a pre-release.
+
+    ```bash
+    gh release edit v1.39.0-ratos.1 -R Obramko/fluidd --draft=false --latest
+    ```
+
+Vanilla's own release workflow ignores these tags. Its tag filter was changed for that.
+
+**Without Actions,** build `fluidd.zip` as in [step 1 of the installation](#1-get-fluiddzip), push the tag and create the release by hand:
+
+```bash
+gh release create v1.39.0-ratos.1 fluidd.zip -R Obramko/fluidd --verify-tag --title v1.39.0-ratos.1 --draft
+```
 
 ## Move to the next vanilla version
 
