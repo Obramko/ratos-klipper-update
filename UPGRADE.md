@@ -34,6 +34,10 @@ Copy `~/before-port` to another computer. It contains your Moonraker logins, so 
 
 Do **not** update Beacon now, even if Mainsail offers it. One change at a time.
 
+### Shaper values in `[input_shaper]`
+
+This printer has none. If yours is an IDEX and `[input_shaper]` in its `printer.cfg` contains `shaper_freq_…` or `shaper_type_…`, also in the saved part at the end, move the values to the `variable_shaper_…` settings of the RatOS macros and empty the section. The new Klipper does not start otherwise.
+
 ## 3. Stop Klipper
 
 Move the carriages apart and the bed well down first, then:
@@ -74,15 +78,29 @@ sudo systemctl restart moonraker
 
 The new Klipper does not work with the old firmware. RatOS does not reflash by itself in this case, because its hook runs only after a normal `git pull`.
 
+Leave the SD card slot of the Octopus empty.
+
 ```bash
 ratos flash
 ```
 
-This must report success for the Octopus and for **both** toolboards. Klipper starts in between and shows a protocol error until all boards are done. That is expected.
+This flashes one board after the other. Klipper starts in between and shows a protocol error until all boards are done. That is expected. "Attempting to recover" is RatOS's second try, not yet a failure.
 
-If a board fails, repeat the command once. If it still fails, flash that board from the hardware page of the configurator, or as you did the first time.
+**A success message is not proof.** RatOS reports success when the board is there again, even if nothing was written to it. So check that all three boards came back, and check their versions in step 6:
 
-Then the Raspberry Pi itself, which Klipper uses as a fourth board (`rpi`). On this printer it still had firmware from July 2024, so earlier updates did not reach it. Check it even if `ratos flash` reports success:
+```bash
+ls -l /dev/RatOS/
+```
+
+There must be `btt-octopus-11`, `btt-ebb42-12-t0` and `btt-ebb42-12-t1`. If one is missing, look whether it waits in its bootloader:
+
+```bash
+lsusb -d 0483:df11
+```
+
+If this lists a device, flash that board with the DFU button on the hardware page of the configurator, one board at a time. If it lists nothing, repeat `ratos flash` once, then flash the board as you did the first time.
+
+Then the Raspberry Pi itself, which Klipper uses as a fourth board (`rpi`). On this printer it still had firmware from July 2024, so earlier updates did not reach it. `ratos flash` reports success for it in any case, so do this too:
 
 ```bash
 sudo systemctl stop klipper
@@ -104,7 +122,7 @@ Beacon keeps its firmware.
 sudo systemctl start klipper
 ```
 
-In Mainsail, *Machine* must show `v0.14.0-7-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper.
+In Mainsail, *Machine* must show `v0.14.0-7-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper. A board with another version was not flashed: repeat step 5 for it.
 
 If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That crash was there before the port ([PLAN.md](PLAN.md), section 12).
 

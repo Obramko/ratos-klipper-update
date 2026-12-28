@@ -16,8 +16,10 @@ Before you start: clean the nozzles, take anything loose off the bed, leave the 
 
 1. Mainsail shows Klipper as ready, without errors.
 2. In *Machine*, all MCUs (`mcu`, `toolboard_t0`, `toolboard_t1`, `rpi`) show the same new version as the host. An older one was not flashed.
-3. Temperatures of both hotends and the bed are plausible. Fans react.
-4. Endstops:
+3. The hardware page of the RatOS configurator shows the version of each board and no "unresponsive". The page stops and starts Klipper for this, so never open it while printing.
+4. Temperatures of both hotends and the bed are plausible. Fans react.
+5. `grep "json encoding error" ~/printer_data/logs/klippy.log` over SSH prints nothing.
+6. Endstops:
 
 ```gcode
 QUERY_ENDSTOPS

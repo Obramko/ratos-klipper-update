@@ -12,14 +12,15 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 | Contact probing, true zero, nozzle expansion | No contact in the simulation, only the calculation is compared | First layer too high or too low | TESTPLAN 6, 7 and 11 |
 | Direction of each motor | The step counts match the old stack, the wiring is not simulated | A carriage goes the wrong way | TESTPLAN 2 |
 | Timing between boards | Step times of homing depend on the clock in batch mode, so only positions were compared there | `Timer too close`, lost steps | TESTPLAN 8 and 11 |
-| New firmware on the boards | It was compiled and its commands were compared, not flashed | A board does not answer. The old firmware can be flashed again | UPGRADE step 5 |
+| New firmware on the boards | 48 of RatOS's 49 boards were compiled; the last one fails with the old Klipper too. The configurator's own code flashed simulated versions of the owner's four devices | A board does not enter its bootloader or does not answer. The old firmware can be flashed again | UPGRADE step 5 |
+| Whether a board was really written | RatOS reports success as soon as the board is there again | A board keeps the old firmware and Klipper does not start | UPGRADE step 6, versions |
 | Load on the Raspberry Pi | Tests ran on a PC | `Timer too close` in long prints | TESTPLAN 11 |
 | Adaptive heat soak | Needs live temperature drift. It is off in the owner's config | Wrong or endless soaking for those who use it | Not in the test plan |
 | Resonance measurement results | No accelerometer. The motion was compared, and the way from made-up samples to the finished graphs, including the RatOS scripts that draw them | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
 | Phase correction itself | Needs motor angles and an accelerometer | Correction does not help or makes noise worse | After the test plan |
-| Board version check on the configurator's hardware page | **Known to fail** on Klipper v0.14.0, to be fixed before the upgrade, see [STATUS](docs/STATUS.md#the-board-version-check) | Every board is shown as unresponsive | UPGRADE step 5 |
+| Board version check on the configurator's hardware page | Fixed and run against simulated boards, not over real USB | Boards are shown as unresponsive | TESTPLAN 1 |
 | VAOC camera page | Only the G-code side ran | Page does not work | TESTPLAN 9 |
-| `ratos-update.sh`, `ratos flash`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
+| `ratos-update.sh`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
 
 ## Differences that were found and accepted
 
@@ -33,6 +34,13 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 - **Metal close to the Beacon coil while homing Z** is refused with another message than before. Klipper v0.14.0 itself does not refuse it, so the fork has one added check ([why](klipper/PROVENANCE.md)).
 
 The rules the comparison applies are in [tests/accepted.json](tests/accepted.json).
+
+## Known and not fixed yet
+
+- **Realtime Analysis** recommends 2 to 10% too much acceleration for the shapers `ei`, `2hump_ei` and `3hump_ei`, because it still uses Klipper's old formulas. `mzv` is right. The fix needs a build of the web app and comes with the Moonraker login.
+- **Boards with an STM32H723** run at 520 MHz instead of 400 with the new Klipper. That is Klipper's own change; the owner's printer has none.
+
+Everything in the configurator that depends on Klipper is listed in [docs/configurator-audit.md](docs/configurator-audit.md).
 
 ## Other V-Core 4 and 4.1 models
 

@@ -6,12 +6,13 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 
 | Topic | State | Who | Where |
 |---|---|---|---|
-| Port to Klipper v0.14.0 | Checked offline, both forks pushed, not on the printer. **One gap found on 2026-12-28:** the configurator's board version check fails on the new Klipper, see below | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
+| Port to Klipper v0.14.0 | Checked offline, not on the printer. The published forks are older than this repository | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready, but wait until the fork runs on the printer | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
 | Moonraker login | Accepted: browser, server, and a login for the configurator's own API | Session `moonraker-auth` | [moonraker-auth.md](moonraker-auth.md) |
-| Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
-| Everything else in the configurator that depends on the old Klipper, and flashing boards | Being checked, one failure known | Session `configurator-klipper` | Below |
-| One build and one upgrade with everything, guides and test plan | Waits for the four sessions above | Not started | |
+| Fluidd fork | In progress: the useful RatOS changes on top of the newest vanilla release, the old fork's bugs fixed, and since 2026-12-28 also the header logo and the RatOS theme on new installations | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
+| Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
+| Our own build of the configurator's web app, with the shaper formulas of the new Klipper | In progress. The login needs this build too | Session `configurator-klipper` | Below |
+| One build and one upgrade with everything, guides and test plan | Waits for the login, the Fluidd fork and the web build | Not started | |
 | README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
 | UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Written for the current state; both languages change with the joint build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
@@ -21,15 +22,9 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 
 Everything goes to the printer in one upgrade: Klipper, the configurator with the login, and Fluidd.
 
-## The board version check
+## Realtime Analysis and the EI shapers
 
-`src/scripts/check-version.py` in the configurator talks to a board through Klipper's own classes. It passes the serial link to `mcu.CommandQueryWrapper`, and Klipper v0.14.0 expects a connection helper there. Running that step with a fake serial link works on the old Klipper and fails on the new one: `object has no attribute 'get_serial'`.
-
-- The hardware page will call every board "detected but is unresponsive". Its "Flash again" button does not use the check.
-- `ratos flash` does not use the check either.
-- Compiling was tested for the owner's boards. Flashing itself was not.
-
-Still to do: fix the script, test it against a simulated board, and read the rest of the compile and flash path (`klipper-compile.sh`, `flash-path.sh`, `dfu-flash.sh`, `make flash`) against v0.14.0.
+The web app has its own copy of Klipper's shaper formulas, and Klipper changed those of `ei`, `2hump_ei` and `3hump_ei`. To be fixed together with the first build of the web app, which the login needs anyway.
 
 ## RatOS bug 1
 
