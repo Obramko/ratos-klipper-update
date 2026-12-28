@@ -11,6 +11,8 @@ Agreed with the owner on 2026-12-28.
 5. The issue comes first, then the pull request that links to it.
 6. Every issue and pull request says openly that AI was used, for what, and how the bug and the fix were checked. What was not tested on a printer is named as such.
 
+7. The agent may push `fix/...` branches to `Obramko/RatOS-configurator` without asking each time (owner, 2026-12-28). The fork is public, so a branch is pushed only when its pull request form is about to be filled in.
+
 ## What RatOS asks for
 
 Checked on 2026-12-28.

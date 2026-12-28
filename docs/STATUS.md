@@ -33,7 +33,7 @@ How these become issues and pull requests: [WORKFLOW.md](WORKFLOW.md). The texts
 ## Decisions for the owner
 
 1. Bug 2: the branch removes the unused `vaoc_led.py`. The alternative is to repair it, but RatOS would also have to register it again.
-2. Which of the five fixes go upstream, and whether the agent may push `fix/...` branches to the fork. The rest of the workflow is agreed, see [WORKFLOW.md](WORKFLOW.md).
+2. Which of the five fixes go upstream. The workflow is agreed, see [WORKFLOW.md](WORKFLOW.md).
 3. Which fixes also go into the ported configurator before the printer is upgraded. Bug 1 matters most. Without it, Klipper can still crash at startup with vanilla Fluidd open.
 4. Whether to fix bug 6. It does not affect this printer.
 5. Moonraker login: whether to start, and with which steps. Steps 1 (browser) and 2 (the configurator's own requests) belong together. Step 3 puts the configurator's own API behind the login; today anyone on the network can use it without one.

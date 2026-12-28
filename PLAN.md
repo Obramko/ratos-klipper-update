@@ -397,7 +397,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 | # | Decision | Outcome |
 |---|---|---|
 | 1 | How the printer receives the port | Two forks (2026-12-26): Klipper, and the configurator as an overlay on RatOS's built branch |
-| 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags |
+| 2 | Who creates and pushes the forks | The agent, with the owner's permission (2026-12-26), only after the offline tests pass. Permission covers creating `Obramko/klipper` and `Obramko/RatOS-configurator`, and pushing only branches `ratos-mainline/v2.1.x` and `v2.1.x-mainline-deployment` plus the needed Klipper tags. Since 2026-12-28 it also covers pushing `fix/...` branches to the configurator fork, see [docs/WORKFLOW.md](docs/WORKFLOW.md) |
 | 3 | Range after `G28 X` | Strict. Settled from the code and the printer's config: no effect with `safe_distance: 55` |
 | 4 | COPY/MIRROR on carriage 0 | Keep refusing. Follows from the brief: `SET_DUAL_CARRIAGE` behaviour stays. Phase correction is calibrated with T0 active |
 | 5 | Beacon version | Not pinned: it keeps following upstream, as in stock RatOS (owner's choice, 2026-12-26) |
@@ -413,7 +413,7 @@ A pinned commit must never disappear from the Klipper fork: RatOS-kalico reports
 
 ## 12. RatOS bugs for later
 
-Not part of the port. After it is done, the list is reviewed with the owner. Each accepted fix gets its own branch from the upstream branch it targets, without any port changes, so that it can become a separate PR. Pushing such branches and opening PRs needs the owner's approval each time.
+Not part of the port. After it is done, the list is reviewed with the owner. Each accepted fix gets its own branch from the upstream branch it targets, without any port changes, so that it can become a separate PR. The agent may push such branches to the owner's fork. The owner submits every issue and PR, see [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 | # | Bug | Source | State |
 |---|---|---|---|
