@@ -13,6 +13,7 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
 | RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | To be fixed as patches 0013 and 0014 (owner, 2026-12-28) | Session `configurator-klipper` | [configurator-audit.md](configurator-audit.md) |
 | RatOS's filament macros accept copy and mirror mode | To be fixed as patch 0015 (owner, 2026-12-28) | Session `fluidd-fork` | [fluidd-port.md](fluidd-port.md) |
+| `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Started (owner, 2026-12-28). Only in our fork for now | Session `moonraker-auth` | |
 | Our own build of the configurator's web app, with the shaper formulas of the new Klipper | In progress. The login needs this build too | Session `configurator-klipper` | Below |
 | One build and one upgrade with everything, guides and test plan | Waits for the login, the Fluidd fork and the web build | Not started | |
 | README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
