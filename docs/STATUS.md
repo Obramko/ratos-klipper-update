@@ -6,12 +6,12 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 
 | Topic | State | Where |
 |---|---|---|
-| Port to Klipper v0.14.0 | Done and checked offline. Both forks are pushed. Not on the printer yet | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
-| Hardware tests | Not started, the owner's next step | [TESTPLAN.md](../TESTPLAN.md) |
+| Port to Klipper v0.14.0 | Done and checked offline. Both forks are pushed. Not on the printer yet: the upgrade waits for the fix of bug 1 and the Moonraker login | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
+| Hardware tests | Not started, follow the upgrade | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | Waits until the printer passes the whole test plan | [UPGRADE.md](../UPGRADE.md) |
 | RatOS bug 1 | Goes upstream and into the port. Fixed on a local branch, not in the port yet, not pushed | Below |
 | RatOS bugs 2 to 6 | Dropped by the owner on 2026-12-28: neither fixed in the port nor reported | [PLAN.md](../PLAN.md), section 12 |
-| Moonraker login in the configurator, VAOC and Realtime Analysis | Steps 1 (browser) and 2 (server) accepted on 2026-12-28, not started. The login is taken from Fluidd | [moonraker-auth.md](moonraker-auth.md) |
+| Moonraker login in the configurator, VAOC and Realtime Analysis | All three steps accepted on 2026-12-28: browser, server, and a login for the configurator's own API. Not started. Goes to the printer together with the Klipper upgrade | [moonraker-auth.md](moonraker-auth.md) |
 | Vanilla Fluidd compared with the RatOS fork | Research done, from code only. Vanilla is enough for printing with two toolheads | [fluidd-fork.md](fluidd-fork.md) |
 
 ## RatOS bug fixes
@@ -36,9 +36,12 @@ How these become issues and pull requests: [WORKFLOW.md](WORKFLOW.md). The texts
 
 1. Add the fix for bug 1 to the ported configurator, rebuild it and push the fork.
 2. Bug 1 upstream: fill in a comment for issue 152, then the pull request. The owner submits both.
-3. Moonraker login, steps 1 and 2 of the research, on its own branch from upstream so that it can be offered to RatOS. It changes the web app, so the fork will carry its own build of it instead of RatOS's. Step 3, a login for the configurator's own API, is left for a discussion with RatOS.
+3. Moonraker login, on two branches from upstream without port changes: the first with steps 1 and 2 of the research, the second on top of it with step 3, the login for the configurator's own API. The fork gets both at once; RatOS is offered them one after the other. The work changes the web app, so the fork will carry its own build of it instead of RatOS's.
+4. Update UPGRADE.md, ROLLBACK.md, TESTPLAN.md and RISKS.md for the login. The backup in UPGRADE.md already includes Moonraker's database, which holds the configurator's settings.
+5. The owner upgrades the printer and runs the test plan.
+
+Step 3 closes a hole that others have too, and the RatOS repository has neither a security policy nor private vulnerability reports. A maintainer is told privately before a public issue describes it.
 
 ## Decisions for the owner
 
-1. Moonraker login: whether it reaches the printer before, together with or after the Klipper upgrade.
-2. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.
+1. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.
