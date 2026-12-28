@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Mon, 28 Dec 2026 10:10:03 +0200
+Subject: [PATCH] Board version check: don't use Klipper's mcu module
+
+mcu.CommandQueryWrapper now takes a connection helper instead of the
+serial connection, so the check failed for every board and the hardware
+page called them unresponsive. SerialReader.send_with_response() sends
+the same query and exists in the old Klipper as well.
+
+The list of response formats goes away: the board's own dictionary
+decides how a response is read.
+---
+ src/scripts/check-version.py | 18 +-----------------
+ 1 file changed, 1 insertion(+), 17 deletions(-)
+
+diff --git a/src/scripts/check-version.py b/src/scripts/check-version.py
+index f3b22277..7314b636 100644
+--- a/src/scripts/check-version.py
++++ b/src/scripts/check-version.py
+@@ -15,7 +15,6 @@ import traceback
+ import reactor
+ import serialhdl
+ import clocksync
+-import mcu
+ 
+ ###########################################################
+ #
+@@ -46,10 +45,6 @@ def translate_serial_to_tty(device):
+ # MCU Command Constants
+ RESET_CMD = "reset"
+ GET_CFG_CMD = "get_config"
+-GET_CFG_RESPONSES = ( # Supported responses (sorted by newer revisions first).
+-    "config is_config=%c crc=%u is_shutdown=%c move_count=%hu", # d4aee4f
+-    "config is_config=%c crc=%u move_count=%hu is_shutdown=%c"  # Original
+-)
+ 
+ class VersionCheckError(Exception):
+     pass
+@@ -127,18 +122,7 @@ class MCUConnection:
+         self.connected = False
+ 
+     def get_mcu_config(self):
+-        # Iterate through backwards compatible response strings
+-        for response in GET_CFG_RESPONSES:
+-            try:
+-                get_cfg_cmd = mcu.CommandQueryWrapper(
+-                    self._serial, GET_CFG_CMD, response)
+-                break
+-            except Exception as err:
+-                # Raise an exception if we hit the end of the list.
+-                if response == GET_CFG_RESPONSES[-1]:
+-                    raise err
+-                output("Trying fallback...")
+-        return get_cfg_cmd.send()
++        return self._serial.send_with_response(GET_CFG_CMD, "config")
+ 
+     def check_need_restart(self):
+         output("Checking Current MCU Configuration...")

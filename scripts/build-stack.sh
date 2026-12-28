@@ -6,7 +6,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 "$ROOT/scripts/build-klipper-fork.sh" "$BUILD/new/klipper"
 export_configuration "$CONFIGURATOR_COMMIT" "$BUILD/new/configurator"
 for patch in "$ROOT"/configurator/patches/*.patch; do
-	[ -e "$patch" ] || continue
+	# The stack has only configuration/
+	grep -q '^+++ b/configuration/' "$patch" || continue
 	patch -s -p1 --no-backup-if-mismatch -d "$BUILD/new/configurator" < "$patch" ||
 		die "$patch does not apply"
 done

@@ -6,13 +6,22 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 target="$(realpath -m "${1:-$BUILD/fork/configurator}")"
 case "$target" in "$BUILD"/*) ;; *) die "refusing to replace $target" ;; esac
 source_clone="$UPSTREAM/ratos-configurator"
-patches="$ROOT/configurator/patches"
+patches="$(mktemp -d)"
+trap 'rm -rf "$patches"' EXIT
+
+# RatOS's build moves src/ to app/. Its scripts are copied as they are, so
+# they can be patched there; the web app itself is compiled and cannot.
+for patch in "$ROOT"/configurator/patches/*.patch; do
+	! grep '^+++ b/src/' "$patch" | grep -qv '^+++ b/src/scripts/' ||
+		die "$patch changes the web app, which needs a build of its own"
+	sed 's#\([ab]\)/src/scripts/#\1/app/scripts/#g' "$patch" > "$patches/$(basename "$patch")"
+done
 
 # RatOS builds the deployment branch from its source branch. Patching the
 # built one is only right while both have the same version of these files.
 mapfile -t files < <(sed -n 's|^+++ b/||p' "$patches"/*.patch | sort -u)
 for file in "${files[@]}"; do
-	[ "$(git -C "$source_clone" rev-parse "$CONFIGURATOR_SOURCE_COMMIT:$file")" = \
+	[ "$(git -C "$source_clone" rev-parse "$CONFIGURATOR_SOURCE_COMMIT:${file/#app\//src/}")" = \
 		"$(git -C "$source_clone" rev-parse "$CONFIGURATOR_COMMIT:$file")" ] ||
 		die "$file differs between RatOS's source and deployment branches"
 done
