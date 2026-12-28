@@ -1,6 +1,6 @@
 # RatOS configurator with Moonraker logins
 
-Research only; nothing is implemented. The question: how to make the configurator, its VAOC page and its Realtime Analysis page work when Moonraker requires a login, preferably by using the login the user already has in Fluidd.
+The research of 2026-12-27, and since 2026-12-28 what was built from it: see [Implementation](#implementation). Sections 1 to 5 describe the configurator without these changes. The question: how to make the configurator, its VAOC page and its Realtime Analysis page work when Moonraker requires a login, preferably by using the login the user already has in Fluidd.
 
 ## Short answer
 
@@ -199,6 +199,100 @@ Three details decide whether this works:
 
 Add about 200 lines of tests. No change to nginx, Moonraker or Fluidd is needed.
 
+## Implementation
+
+Two branches of the configurator, both from `v2.1.x-development` (`9a820c03`), not pushed:
+
+| Branch | Contains | Worktree | PR text |
+|---|---|---|---|
+| `feat/moonraker-login` | steps 1 and 2 | `upstream/login/1` | [login-1.md](upstream-prs/login-1.md) |
+| `feat/configurator-api-login` | step 3, on top of the first | `upstream/login/2` | [login-2.md](upstream-prs/login-2.md) |
+
+### Where steps 1 and 2 differ from the plan above
+
+- **How the page knows that a login is needed:** it sends `server.info` on the websocket and looks for "Unauthorized". `/access/info` can't be used for this: with `force_logins: False` it answers `login_required: false` to an address that Moonraker then refuses. A time-out or any other error counts as "no login needed", so the page behaves as before.
+- **The form can appear with `force_logins: False`,** but only for an address outside `trusted_clients`. The configurator didn't work there before.
+- **A login made in the configurator's form** is kept as a refresh token in `sessionStorage` and is gone when the tab is closed. There is no logout button.
+- **After a logout elsewhere the page reloads.** `react-use-websocket` doesn't let a shared socket be closed, and a connection can identify only once.
+- **`moonraker-state-badge.tsx` and `types.ts` are unchanged.** The form says what is wrong.
+- **`md5` is a new dependency,** because Fluidd's keys contain the md5 of the printer's address. It was already installed for `copy-files-from-to`.
+
+### Facts found on the way [run, both versions unless noted]
+
+- On the websocket, a missing login is error `-32602` with the text "Unauthorized", and an unknown key is `-32601`. The code alone is not enough.
+- A token of a logged-out session gets `400 Invalid key ID` on the websocket, and over HTTP `401` from pinned and `400` from current Moonraker. After a failed `identify` the same connection accepts a valid one.
+- A wrong password is always HTTP 400. Only pinned Moonraker says "Invalid Password"; current Moonraker says "Bad Request".
+
+### Design of step 3
+
+**What is checked.** Every route under `/configure/api` that reads or changes something private goes through one function before its handler runs. For tRPC that is the whole router, so a new procedure is protected without anyone thinking of it.
+
+| Route | Login needed |
+|---|---|
+| `trpc/*` (all procedures, `kill`, `reboot` and `clientLog` too) | yes |
+| `debug-zip`, `download-firmware`, `update-logs/*` | yes |
+| `printer-image`, `mcu-image`, `dfu-image` | no: pictures from the public RatOS repository, loaded by `<img>`, which can't send a login |
+| the pages themselves | no: they contain no settings, and the login form is on them |
+
+**When a login is needed.** Only if Moonraker says so: `access.info` over the Unix socket returns `login_required: true` when `force_logins` is on and a user exists. The answer is kept for 10 seconds. With `force_logins` off, nothing is checked and nothing changes.
+
+**If Moonraker can't be asked** (it is stopped, or still starting), the last answer counts. "Login needed" is remembered as an empty file in `RATOS_DATA_DIR`. Otherwise the API would be open whenever Moonraker is down. Without that file the API stays open, as today. Consequence: with `force_logins` on and Moonraker down, the debug zip can't be downloaded in the browser; SSH still works.
+
+**Who is let in.**
+
+1. A request with a Moonraker access token in the `Authorization` header. The server asks Moonraker (`GET /access/user`) whether it is valid, and keeps a positive answer for 10 seconds. So a logout takes effect within 10 seconds.
+2. A program on the printer itself: the connection comes from a loopback address and no proxy header names another client. nginx in RatOS always sets `X-Real-IP`, so nothing that came through nginx passes as local, not even a browser on the printer. This keeps the `ratos` command line tool, the update scripts that use it, and the `curl …/kill` of the image build working without changes. A connection to port 3000 from the network doesn't come from a loopback address, whatever its headers say.
+
+Everybody else gets a plain 401.
+
+This relies on nginx setting `X-Real-IP`, as the configuration of RatOS does. Another proxy on the printer that names the client in neither `X-Real-IP` nor `X-Forwarded-For` would make its visitors look like local programs.
+
+**Pages rendered on the server.** Next.js also renders the pages on the printer, and calls the API from there without knowing the visitor. These calls carry a header that keeps them from passing as a local program. With a login needed they are refused, and the browser repeats them with the login.
+
+**The page.** All calls go through one `fetch` that adds the token if Moonraker asked for a login. After a 401 it waits until Moonraker has accepted a login and repeats the request; the login form is open in the meantime. The debug zip's file list in the side menu now loads inside its own `Suspense`, when its window is opened. It used to hold up the frame of the page, and with it the login form. Downloads can't carry a header, so with a login they are fetched and then saved; without one the links work as before. A cookie would have been simpler, but other websites could then use it.
+
+**The plain GET `kill`.** With a login needed it is refused like everything else. With `force_logins` off it stays as it is: the image build calls it with GET, and changing it would change behaviour for everybody. See the open questions.
+
+### Building the web app
+
+RatOS's own workflow (`.github/workflows/publish-v2.1.x.yml`) runs these in `src/`, then removes the sources and renames `src` to `app`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm build:cli
+```
+
+- `pnpm install` is needed even over an existing installation: `md5` and `@types/md5` are new. The lockfile is updated.
+- `pnpm build` writes `src/build`. `pnpm build:cli` writes `src/bin/*.mjs`, the `ratos` command line tool. Neither is in git.
+- There must be no `src/.env.local` during the build, and `NEXT_PUBLIC_KLIPPER_HOSTNAME` must be empty. Otherwise the page connects to that host instead of the printer it was opened from.
+- I ran the same steps by hand (`npx copy-files-from-to …`, `npx next build`, `npx tsx ./build.ts` in `src/cli`) in a `node:20-bookworm` container, not through the workflow.
+
+### Results of 2026-12-28
+
+Unit tests: 1614 passed before, 1673 with the first branch, 1705 with both. One test fails in all three, because it compiles firmware and the container has no Klipper.
+
+The production build ran behind the nginx configuration of the RatOS image, next to Fluidd 1.39.0, with a stand-in for Klipper, on both Moonraker versions. Answers of the API with both branches, the same on both versions:
+
+| Request | `force_logins: True` | `force_logins: False` |
+|---|---|---|
+| through nginx, no login: tRPC query, mutation, `debug-zip`, `update-logs/download` | 401 | 200 |
+| through nginx, no login: `kill` (sent as OPTIONS, so as not to stop the server), `download-firmware` without a board | 401 | 405 |
+| through nginx, invalid token, or `X-Real-IP: 127.0.0.1` sent by the client | 401 | 200 |
+| through nginx, with a login | 200 | 200 |
+| the same token 11 seconds after a logout | 401 | 200 |
+| pictures, and the page itself | 200 | 200 |
+| straight to port 3000 from the same machine, no login | 200 | 200 |
+| `ratos extensions list`, `extensions symlink moonraker`, `config regenerate` | work | work |
+
+With `force_logins: True` on current Moonraker only:
+
+- straight to port 3000 from another address: 401, also with forged `X-Forwarded-For` or `X-Real-IP`;
+- a local `GET …/kill` still stops the configurator;
+- Moonraker stopped, also after a restart of the configurator: 401 through nginx, 200 for a local program.
+
+In Chrome: the form on the wizard, analysis and update log pages; the refused requests continue after the login; the debug zip and its file list; a logout brings the form back; a token that expired while the page was open (pinned Moonraker). The saved settings were unchanged each time, and no token was in the configurator's log. With `force_logins: False` there is no form and nothing in the browser's storage. The one difference in requests is the file list of the debug zip: the stock page loads it on every page load, the new one when it is needed.
+
 ## How to test
 
 1. **Unit tests** for the token lookup: active instance, `:7125` instance, other printer's instance, expired token, broken JSON. For migrations: a 401 must change nothing.
@@ -241,12 +335,23 @@ None found. On 2026-12-27 searches of issues and pull requests across the Rat-OS
 
 ## Open questions
 
+Decided on 2026-12-28: all three steps go to the printer in one upgrade. Upstream gets two pull requests, and the maintainers hear about the open API privately first.
+
 For the owner:
 
-1. Should the fix go upstream? Steps 1 and 2 suit a pull request. Step 3 changes behaviour for all users, so ask the maintainers first.
-2. Is step 3 wanted now? Without it, everyone on the network can still change the configuration and flash boards.
-3. Which Fluidd is installed? The local copy of `moonraker.conf` tracks RatOS's fork, with the vanilla entry commented out. Both store the login the same way, so this does not affect the design.
-4. Which Moonraker version runs on the printer? *Answered:* the copied `klippy.log` of 2026-12-26 shows `v0.9.3-0-g71f9e67`, older than the fix in 0.11.0, so the header problem above applies to the workaround.
-5. Are Fluidd and the configurator opened under the same name? If one is opened by IP address and the other by name, the login is not shared.
+1. Are Fluidd and the configurator opened under the same name? If one is opened by IP address and the other by name, the login is not shared and the form appears.
+2. Should there be a logout button? A login made in the configurator's form ends with the tab. A login from Fluidd ends in Fluidd.
 
-Not verified: how the real configurator pages look when they are refused, a real accelerometer stream, and anything on the printer itself.
+For the maintainers. In each case the code takes the choice that changes nothing with `force_logins` off:
+
+3. With `force_logins` off the API stays open to everyone who can reach the printer, also to addresses that Moonraker itself refuses because they aren't in `trusted_clients`. Should the API follow `trusted_clients` too?
+4. `kill` is a GET. With `force_logins` off, any website open in a browser on the same network can stop the configurator with a link or a picture. Making it a mutation needs a change in the image build.
+5. With `force_logins` on and Moonraker down, the debug zip can't be downloaded in the browser. That is when it may be needed most. Is SSH enough?
+
+Known limits:
+
+- An accelerometer stream that is already open keeps running after a logout. Moonraker doesn't close it.
+- One-shot tokens appear in `moonraker.log`, in the address of the stream. They work once and for 5 seconds.
+- Current Moonraker can restrict host names with `allowed_hosts`. If that is set, it must contain `localhost`; otherwise the check of a login fails and the API refuses everyone from the network.
+
+Not verified: anything on the printer itself, a real accelerometer, downloading compiled firmware, flashing a board through the protected API, how the form looks (Chrome gave no screenshots here; it was checked through the page's elements), and `pnpm install` of the new package on a printer.

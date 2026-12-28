@@ -8,9 +8,11 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 |---|---|---|---|
 | Port to Klipper v0.14.0 | Checked offline, not on the printer. The published forks are older than this repository | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready, but wait until the fork runs on the printer | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
-| Moonraker login | Accepted: browser, server, and a login for the configurator's own API | Session `moonraker-auth` | [moonraker-auth.md](moonraker-auth.md) |
+| Moonraker login | Written and reviewed: browser and server in one branch, the login for the configurator's own API in a second one on top. Not on the printer, waits for the web build | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
 | Fluidd fork | In progress: the useful RatOS changes on top of the newest vanilla release, the old fork's bugs fixed, and since 2026-12-28 also the header logo and the RatOS theme on new installations | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
+| RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | To be fixed as patches 0013 and 0014 (owner, 2026-12-28) | Session `configurator-klipper` | [configurator-audit.md](configurator-audit.md) |
+| RatOS's filament macros accept copy and mirror mode | To be fixed as patch 0015 (owner, 2026-12-28) | Session `fluidd-fork` | [fluidd-port.md](fluidd-port.md) |
 | Our own build of the configurator's web app, with the shaper formulas of the new Klipper | In progress. The login needs this build too | Session `configurator-klipper` | Below |
 | One build and one upgrade with everything, guides and test plan | Waits for the login, the Fluidd fork and the web build | Not started | |
 | README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
@@ -36,7 +38,7 @@ It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-c
 
 Two branches from upstream without port changes: the first with steps 1 and 2 of the research, the second on top of it with step 3. Our fork gets both at once; RatOS is offered them one after the other. The work changes the web app, so our fork will carry its own build of it instead of RatOS's.
 
-Step 3 closes a hole that others have too, and the RatOS repository has neither a security policy nor private vulnerability reports. A maintainer is told privately before a public issue describes it.
+Step 3 closes a hole that others have too, and the RatOS repository has neither a security policy nor private vulnerability reports. A maintainer is told privately before a public issue describes it. The code of our fork shows the hole as well, so the order matters for publishing the fork too: open question for the owner. The same goes for this repository, if it becomes public.
 
 ## Fluidd fork
 
