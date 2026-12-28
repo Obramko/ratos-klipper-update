@@ -7,7 +7,7 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | Topic | State | Who | Where |
 |---|---|---|---|
 | Port to Klipper v0.14.0 | Checked offline, both forks pushed, not on the printer. **One gap found on 2026-12-28:** the configurator's board version check fails on the new Klipper, see below | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
-| RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready; the owner submits | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
+| RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready, but wait until the fork runs on the printer | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
 | Moonraker login | Accepted: browser, server, and a login for the configurator's own API | Session `moonraker-auth` | [moonraker-auth.md](moonraker-auth.md) |
 | Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Being checked, one failure known | Session `configurator-klipper` | Below |
@@ -35,7 +35,7 @@ Still to do: fix the script, test it against a simulated board, and read the res
 
 Branch `fix/ratos-status-before-connect`, commit 22804712, on top of `v2.1.x-development` (9a820c03) without port changes. It is only in the local clone, worktree `upstream/bugs/1`. The tests in `tests/ratos_bugs` need the worktrees `upstream/bugs/1` to `5` and the stacks `build/bug1` to `5`, so `tests/run_all.sh` does not run them.
 
-It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. So: a comment there, then the pull request. The owner submits both.
+It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. So: a comment there, then the pull request. The owner submits both, after the fork has run on the printer. Before that, both texts get what was seen there.
 
 ## Moonraker login
 
