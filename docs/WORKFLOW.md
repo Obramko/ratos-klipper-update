@@ -15,7 +15,7 @@ Agreed with the owner on 2026-12-28.
 9. The README, UPGRADE, ROLLBACK and TESTPLAN exist in English and Ukrainian. A change goes into both languages in the same commit; `tests/test_translations.py` compares their commands and structure.
 10. A hole that endangers other users is reported to a maintainer privately first.
 11. Nothing is posted upstream before our fork runs on the owner's printer (owner, 2026-12-28). Until then the texts wait in `docs/upstream-prs`. Before posting, what was seen on the printer goes into them.
-12. Every pull request links the fork and explains that the change was made for it and is useful upstream too, see [below](#where-the-change-comes-from).
+12. Every issue, comment and pull request links the fork and explains that the work was done for it and is useful upstream too, see [below](#where-the-change-comes-from).
 
 ## What RatOS asks for
 
@@ -46,9 +46,13 @@ Steps 1 to 3 can be done at any time, steps 4 and 5 only after rule 11 is met.
 
 ## Where the change comes from
 
-A section in each pull request, before the one on AI:
+A section in each issue and pull request, before the one on AI:
 
 > **Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+
+A comment needs only a sentence:
+
+> I found and fixed this while working on [my fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment), which runs RatOS 2.1.x on Klipper v0.14.0. The bug does not depend on that, RatOS as it is has it too.
 
 Link the project's README instead once this repository is public. Leave out what is not true for the change at hand.
 
