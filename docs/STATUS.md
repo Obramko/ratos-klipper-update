@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-27. This page says what is going on and what waits for a decision. Details stay in the linked files.
+Updated 2026-12-28. This page says what is going on and what waits for a decision. Details stay in the linked files.
 
 ## Work
 
@@ -26,11 +26,15 @@ Each branch has one commit on top of `v2.1.x-development` (9a820c03) of Rat-OS/R
 | 4 | `fix/vaoc-move-limit` | 6c13f4be | [text](upstream-prs/4-vaoc-move-limit.md) |
 | 5 | `fix/vaoc-z-offset-toolhead-message` | 7b79e196 | [text](upstream-prs/5-vaoc-z-offset-toolhead-message.md) |
 
+Bug 1 is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. No upstream reports were found for the other bugs.
+
+How these become issues and pull requests: [WORKFLOW.md](WORKFLOW.md). The texts above were written before it and still lack the section on the use of AI.
+
 ## Decisions for the owner
 
 1. Bug 2: the branch removes the unused `vaoc_led.py`. The alternative is to repair it, but RatOS would also have to register it again.
-2. Pushing the five branches and opening the pull requests: the workflow is to be discussed first.
-3. Whether the fix for bug 1 also goes into the ported configurator before the printer is upgraded. Without it, Klipper can still crash at startup with vanilla Fluidd open.
+2. Which of the five fixes go upstream, and whether the agent may push `fix/...` branches to the fork. The rest of the workflow is agreed, see [WORKFLOW.md](WORKFLOW.md).
+3. Which fixes also go into the ported configurator before the printer is upgraded. Bug 1 matters most. Without it, Klipper can still crash at startup with vanilla Fluidd open.
 4. Whether to fix bug 6. It does not affect this printer.
 5. Moonraker login: whether to start, and with which steps. Steps 1 (browser) and 2 (the configurator's own requests) belong together. Step 3 puts the configurator's own API behind the login; today anyone on the network can use it without one.
 6. Vanilla Fluidd: whether to switch. Bug 1 has to be fixed on the printer first.

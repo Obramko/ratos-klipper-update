@@ -1,0 +1,43 @@
+# Workflow for changes and upstream contributions
+
+Agreed with the owner on 2026-12-28.
+
+## Rules
+
+1. Every commit is authored with the owner's personal address, not the work one.
+2. Only the changes that are needed. Existing code stays as it is wherever possible.
+3. A RatOS bug that reproduces on unmodified upstream and can be fixed also gets its own branch, made from upstream without any port changes, so that it can become a pull request.
+4. The agent never submits an issue, a comment or a pull request. It fills in the form in the owner's Chrome and shows it. The owner reads it and submits it.
+5. The issue comes first, then the pull request that links to it.
+6. Every issue and pull request says openly that AI was used, for what, and how the bug and the fix were checked. What was not tested on a printer is named as such.
+
+## What RatOS asks for
+
+Checked on 2026-12-28.
+
+| Topic | Finding | Source |
+|---|---|---|
+| Policy on AI | None found in the repositories | Search of the Rat-OS organisation |
+| Attitude to AI in practice | A maintainer closed an AI-written report: it did not follow the bug template and read as a theoretical analysis of the code. They asked for a report submitted by a human. The follow-up with measurements from a real printer, which also names the AI, is still open | [Issue 155](https://github.com/Rat-OS/RatOS-configurator/issues/155), [issue 156](https://github.com/Rat-OS/RatOS-configurator/issues/156) |
+| Issue before pull request | Not written down for the configurator, and many merged pull requests link no issue. The guide in Rat-OS/RatOS asks for an issue or a sufficient description, but it is a copy of the MainsailOS guide | [CONTRIBUTING.md](https://github.com/Rat-OS/RatOS/blob/v2.1.x/CONTRIBUTING.md) |
+| Issue form | Blank issues are disabled. The bug form requires what happened, what was expected and how to reproduce it | [bug_report.yml](https://github.com/Rat-OS/RatOS-configurator/blob/v2.1.x-development/.github/ISSUE_TEMPLATE/bug_report.yml) |
+| Target branch | The README says "the v2.x branch" for bug fixes. In practice fixes are merged into `v2.1.x-development`, and CodeRabbit reviews pull requests to it | [README](https://github.com/Rat-OS/RatOS-configurator#contributing) |
+| Titles | `fix(scope): description` | Merged pull requests |
+| Size | One topic per pull request. A maintainer removed an unrelated change from one before merging it | [PR 134](https://github.com/Rat-OS/RatOS-configurator/pull/134) |
+
+So a report needs something seen on a real printer. Bugs known only from reading the code are likely to be turned down.
+
+## Steps for one bug
+
+1. Search upstream for an existing issue. If there is one, add to it instead of opening another.
+2. Reproduce the bug on unmodified RatOS: offline by the agent, and on the printer by the owner where it is safe.
+3. Fix it on a `fix/...` branch from `v2.1.x-development`, with a test in `tests/ratos_bugs`.
+4. Fill in the bug form in Chrome and stop. The owner submits it.
+5. Push the branch to the owner's fork, open the pull request form against `v2.1.x-development`, fill it in with the issue number and stop. The owner submits it.
+6. Record the links in [STATUS.md](STATUS.md).
+
+## AI disclosure
+
+A section at the end of each issue and pull request, adjusted to what was really done:
+
+> **Use of AI:** I used Claude Code to trace the cause, write the fix and draft this text. The bug was reproduced and the fix checked by running Klipper offline in batch mode with my V-Core 4 IDEX config. On my printer: [what was seen there, or "not tested"].
