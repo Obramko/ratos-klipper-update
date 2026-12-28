@@ -12,7 +12,8 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Being checked, one failure known | Session `configurator-klipper` | Below |
 | One build and one upgrade with everything, guides and test plan | Waits for the four sessions above | Not started | |
-| README in English and Ukrainian | Accepted, waits for the final upgrade steps | Not started | Below |
+| README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
+| UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Written for the current state; both languages change with the joint build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | After the whole test plan | Owner | [UPGRADE.md](../UPGRADE.md) |
 | Switching between Klipper and Kalico | Idea for a late stage, perhaps through the `ratos` command | Not started | |
@@ -45,6 +46,10 @@ Step 3 closes a hole that others have too, and the RatOS repository has neither 
 ## Fluidd fork
 
 The owner's `printer.cfg` has `variable_spool_id` in both tool macros, so the old fork's failure to save a spool on Klipper v0.14.0 does concern this printer. The two panels that do nothing (toolhead remapping and spool joining) are the first candidates to leave out.
+
+## Public forks
+
+Others should be able to install without building anything. Each fork is public and built by the scripts here: `Obramko/klipper` and `Obramko/RatOS-configurator` exist, `Obramko/fluidd` is created when its branch is ready. The published versions do not have the version check fix, the bug 1 fix and the login yet, so nobody should install them before the joint build.
 
 ## README
 

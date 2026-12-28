@@ -1,0 +1,177 @@
+# Оновлення принтера
+
+[English](UPGRADE.md) · **Українська**
+
+Зі стокового RatOS 2.1.3 (Klipper v0.12.0-402-g2817b348) на RatOS 2.1.3 з Klipper v0.14.0. **На справжньому принтері нічого з цього ще не запускали.** Скрипти оновлення перевірено в контейнері, рухи — у пакетному режимі Klipper. Що після цього лишається невідомим, описано в [RISKS.md](RISKS.md) (англійською).
+
+Зроби все за один раз, без перерв: після кроку 4 принтер не працюватиме, доки не закінчиш крок 6. Не починай, якщо треба щось терміново надрукувати. Як повернутися з будь-якого кроку, написано в [ROLLBACK.uk.md](ROLLBACK.uk.md).
+
+Команди виконуй через SSH під користувачем `pi`. Твій printer.cfg і макроси лишаються без змін.
+
+## 1. Перевір, з чого починаєш
+
+```bash
+git -C ~/klipper rev-parse HEAD && git -C ~/klipper status --short --untracked-files=no
+```
+
+Має бути `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da` і більше нічого. Якщо нижче є список файлів, міграція відмовиться працювати: спершу збережи свої зміни.
+
+```bash
+git -C ~/ratos-configurator rev-parse HEAD && git -C ~/ratos-configurator branch --show-current && git -C ~/ratos-configurator status --short --untracked-files=no
+```
+
+Має бути `20e582a9ff84c31bafd2f1db2f1b9921be7e6f57`, `v2.1.x-deployment-2` і жодного файлу. **Якщо коміт інший, зупинись:** RatOS оновився після того, як зробили цей порт, і порт спершу треба перезібрати під нову версію (див. [кінець сторінки](#подальші-оновлення)).
+
+## 2. Зроби резервну копію
+
+Найнадійніший шлях назад — образ SD-карти. Зроби його, якщо можеш. А це зроби в будь-якому разі:
+
+```bash
+mkdir -p ~/before-port && cp -a ~/printer_data/config ~/before-port/ && cp -a ~/printer_data/database ~/before-port/ && git -C ~/beacon rev-parse HEAD > ~/before-port/beacon-commit && ~/klippy-env/bin/pip freeze > ~/before-port/klippy-env.txt && ls ~/before-port
+```
+
+Скопіюй `~/before-port` на інший комп'ютер. Там є логіни твого Moonraker, тож нікуди не викладай цю теку.
+
+Beacon зараз **не** оновлюй, навіть якщо Mainsail пропонує. За раз міняємо щось одне.
+
+## 3. Зупини Klipper
+
+Спершу розведи каретки в боки й опусти стіл якнайнижче, а потім:
+
+```bash
+sudo systemctl stop klipper
+```
+
+## 4. Перемкни конфігуратор на форк
+
+```bash
+cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/RatOS-configurator.git && git remote set-branches origin v2.1.x-mainline-deployment && git fetch origin v2.1.x-mainline-deployment && git checkout -B v2.1.x-mainline-deployment --track origin/v2.1.x-mainline-deployment
+```
+
+```bash
+sudo systemctl restart ratos-configurator
+```
+
+Відкрий конфігуратор у браузері й дочекайся, поки він завантажиться. Без цього наступний крок не спрацює.
+
+```bash
+sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
+```
+
+Це власний скрипт оновлення RatOS. Він переводить `~/klipper` на форк і підключає модулі. Останній рядок має повідомити, що оновлення завершилося успішно. Після цього перевір:
+
+```bash
+git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD
+```
+
+Має бути `v0.14.0-7-g74a002d5` (Git може показати на символ більше) і `74a002d5ceceb0c1e813b3d1e648cb29c364d07b`.
+
+```bash
+sudo systemctl restart moonraker
+```
+
+## 5. Проший усі плати
+
+Новий Klipper не працює зі старою прошивкою. Сам RatOS у цьому випадку плати не перепрошиє, бо його хук спрацьовує лише після звичайного `git pull`.
+
+```bash
+ratos flash
+```
+
+Команда має повідомити про успіх для Octopus і для **обох** плат на головах. Між прошивками Klipper запускається і показує помилку протоколу, доки не буде прошито всі плати. Так і має бути.
+
+Якщо якась плата не прошилася, повтори команду один раз. Якщо знову не вийшло, проший цю плату зі сторінки обладнання в конфігураторі або так, як робив це вперше.
+
+Далі сам Raspberry Pi: для Klipper це четверта плата (`rpi`). На цьому принтері в ньому досі була прошивка з липня 2024 року, тобто попередні оновлення до нього не доходили. Зроби це, навіть якщо `ratos flash` повідомив про успіх:
+
+```bash
+sudo systemctl stop klipper
+```
+
+```bash
+cp ~/ratos-configurator/configuration/boards/rpi/firmware.config ~/klipper/.config && make -C ~/klipper olddefconfig && make -C ~/klipper clean && make -C ~/klipper
+```
+
+```bash
+sudo systemctl stop klipper_mcu && sudo make -C ~/klipper flash && sudo chown -R pi:pi ~/klipper && sudo systemctl start klipper_mcu
+```
+
+Прошивка Beacon лишається та сама.
+
+## 6. Запусти й перевір
+
+```bash
+sudo systemctl start klipper
+```
+
+У Mainsail на сторінці *Machine* має бути `v0.14.0-7-g…` для `mcu`, `toolboard_t0`, `toolboard_t1` і `rpi`. Перший запуск триває довше, бо Klipper компілює свою допоміжну бібліотеку на C.
+
+Якщо Klipper падає на старті, коли відкритий Fluidd, закрий Fluidd і перезапусти. Це падіння було й до порту ([PLAN.md](PLAN.md), розділ 12, англійською).
+
+**Поки що не роби хоумінг і не друкуй.** Пройди [TESTPLAN.uk.md](TESTPLAN.uk.md), починаючи з тесту 1.
+
+## Що після цього інакше
+
+- **Хоумінг Z** виводить два рядки `probe at`.
+- **Одразу після `G28 X`** припаркована права каретка може обмежувати рух лівої. З твоїм `safe_distance: 55` це нічого не змінює.
+- **`QUERY_ENDSTOPS`** показує `stepper_x` замість `x`.
+- **`PID_CALIBRATE`** тепер дає менші значення, інколи майже вдвічі, бо в Klipper виправили розрахунок. Твої збережені значення й далі працюють, калібрувати заново не треба.
+- **Input shaper** типів EI тепер визначено інакше. Після плану тестів зроби виміри ще раз через `GENERATE_SHAPER_GRAPHS` і впиши значення у `variable_shaper_*`, як і раніше. **Ніколи не вписуй їх у `[input_shaper]`:** на принтері з другою кареткою новий Klipper після цього не запуститься.
+- **`PROBE` і `PROBE_ACCURACY`** показують висоту відносно стола, а не відносно зміщення датчика.
+
+## Що може зламати порт
+
+- **«Recover» у менеджері оновлень Mainsail** для Klipper, хоч soft, хоч hard. Може повернутися стоковий Klipper. Якщо таке сталося, ще раз запусти `ratos-update.sh` із кроку 4 і перевір коміт.
+- **Ручне оновлення Klipper** (`git pull` у `~/klipper`).
+
+## Оновлення Beacon
+
+Версію Beacon не закріплено. Порт перевірено з версією, яка стоїть на твоєму принтері (`7c71e98`), і з найновішою на той момент (`3ccd2e6`). Для кожного наступного оновлення:
+
+1. Запиши поточний коміт: `git -C ~/beacon rev-parse HEAD`.
+2. Оновлюй лише Beacon, ніколи не разом із Klipper і ніколи перед друком.
+3. Повтори тест 6 із плану тестів від самого початку, тримаючи руку на вимикачі живлення.
+
+## Phase correction
+
+Став плагін лише тоді, коли пройдено весь план тестів разом із друком. Інакше не зрозумієш, яка зі змін спричинила проблему. Прошивати нічого не треба.
+
+```bash
+cd ~ && git clone https://github.com/tetsu97/klipper-phase-correction.git && ./klipper-phase-correction/install.sh --version v0.17.0
+```
+
+Інсталятор запитає пароль для sudo, підключить плагін у `~/klipper/klippy/extras` і додасть запис у `moonraker.conf`. Оновлення RatOS цього підключення не чіпають. Порт перевірено саме з версією v0.17.0. Додай у `printer.cfg`:
+
+```ini
+[phase_correction]
+steppers: stepper_x, dual_carriage, stepper_y, stepper_y1
+accel_chip: adxl345 toolboard_t0
+accel_chip_dual_carriage: adxl345 toolboard_t1
+calibration_margin: 40
+```
+
+```bash
+sudo systemctl restart klipper
+```
+
+Перед **кожним** калібруванням роби активною ліву голову. Якщо активна права, плагін зупиниться з помилкою `Mode=MIRROR is not supported for carriage=0` ще до початку руху. Виправлення для автора плагіна лежить у [phase-correction/](phase-correction/ISSUE.md).
+
+```gcode
+G28
+T0
+PHASE_CORRECTION_CALIBRATE
+```
+
+Плагін сам рухає обидві каретки, зокрема дзеркально по діагоналі для моторів Y. Каретку, яка чекає, він паркує на зовнішньому краї її діапазону. Першого разу тримай руку на вимикачі. Як перевірити й зберегти результат, написано в [інструкції з калібрування плагіна](https://github.com/tetsu97/klipper-phase-correction/blob/main/docs/calibration.md).
+
+## Подальші оновлення
+
+Тепер принтер оновлюється з двох форків, тож нові версії RatOS самі не прийдуть. Щоб узяти нову версію:
+
+1. Впиши нові коміти у [fork.conf](fork.conf).
+2. Запусти `./rebuild.sh`. Він зупиниться, якщо якийсь патч більше не накладається або якщо RatOS змінив один із файлів, які ми патчимо.
+3. Видали `build/reference`, запусти `tests/run_all.sh` і поясни або виправ кожну відмінність.
+4. Запуш обидві гілки з `build/fork/` у форки, а разом із ними тег релізу Klipper. Без тегу не буде номерів версій, на які посилаються ці інструкції. **Ніколи не видаляй старий коміт Klipper із форка:** принтеру, який ще не оновився, потрібен той коміт, на якому він закріплений. Збережи його тегом.
+5. На принтері онови все через Mainsail, як завжди. Якщо коміт Klipper змінився, після цього знову проший усі плати (крок 5).
+
+Новіші за v0.14.0 релізи Klipper потребуватимуть більше роботи: `corexy_stepper_alloc`, на якому тримається кінематика RatOS, у гілці master уже прибрали.

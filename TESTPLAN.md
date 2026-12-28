@@ -1,5 +1,7 @@
 # Hardware test plan
 
+**English** · [Українська](TESTPLAN.uk.md)
+
 Nothing in this repository has run on a real printer. These tests go from safest to riskiest. **Do them in order, and do not continue after a test that fails.** Do [UPGRADE.md](UPGRADE.md) first, up to and including flashing.
 
 **How to stop:** stand next to the printer with a hand on the power switch. Cutting power always works. `M112` and the emergency stop button in Mainsail only work while the software does. After an emergency stop, move the carriages apart by hand before you power on again, then `FIRMWARE_RESTART`.

@@ -1,5 +1,7 @@
 # Upgrading the printer
 
+**English** · [Українська](UPGRADE.uk.md)
+
 From stock RatOS 2.1.3 (Klipper v0.12.0-402-g2817b348) to RatOS 2.1.3 on Klipper v0.14.0. **None of this has run on a real printer.** The update scripts were tested in a container, the motion in Klipper's batch mode. What that leaves open is in [RISKS.md](RISKS.md).
 
 Plan for one session without interruption: after step 4 the printer does not work until step 6 is done. Do not start with a print waiting. The way back from every step is in [ROLLBACK.md](ROLLBACK.md).

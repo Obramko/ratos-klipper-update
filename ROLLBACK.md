@@ -1,5 +1,7 @@
 # Going back to stock RatOS
 
+**English** · [Українська](ROLLBACK.uk.md)
+
 Not tested on a real printer. The Klipper part (step 3) was tested in a container: RatOS's own script takes the fork back to its pinned commit.
 
 **Where are you?**
