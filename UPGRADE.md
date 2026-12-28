@@ -164,7 +164,7 @@ To switch later, use the same command with `fluidd-vanilla` (official), `fluidd-
 - **`PID_CALIBRATE`** now gives smaller values, down to about half, because Klipper corrected the calculation. Your saved values keep working, there is no need to calibrate again.
 - **Input shapers** of the EI types were redefined. Measure again after the test plan with `GENERATE_SHAPER_GRAPHS` and enter the values as `variable_shaper_*`, as before. **Never put values into `[input_shaper]`:** on a printer with a second carriage the new Klipper then refuses to start.
 - **`PROBE` and `PROBE_ACCURACY`** print heights relative to the bed, not to the probe offset.
-- **`LOAD_FILAMENT`, `UNLOAD_FILAMENT` and `COLD_PULL`** refuse to work in COPY and MIRROR. Before, they turned both extruders or none. A filament change during a COPY or MIRROR print works as before, because the pause switches to single mode.
+- **`LOAD_FILAMENT` and `UNLOAD_FILAMENT`** refuse to work in COPY and MIRROR. Before, they turned both extruders or none. A filament change during a COPY or MIRROR print works as before, because the pause switches to single mode.
 - **The configurator** needs a login if Moonraker has `force_logins: True`, and VAOC and Realtime Analysis now work with it.
 
 ## Things that would undo the port
