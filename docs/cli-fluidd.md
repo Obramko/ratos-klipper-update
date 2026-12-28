@@ -24,7 +24,7 @@ The code is on the branch `feat/cli-fluidd-versions` of the configurator, in `up
 
 Running the same command again installs the latest release again.
 
-**In a browser that had Fluidd open before,** the old version stays until you press RELOAD in the message "New content available". Reloading the page yourself doesn't change it, however often you do it. The command's own advice to reload twice is wrong.
+**In a browser that had Fluidd open before,** the old version stays until you press RELOAD in the message "New content available". Reloading the page yourself doesn't change it, however often you do it.
 
 **If anything fails,** or you press Ctrl+C, the previous version, the nginx links and `moonraker.conf` are put back. Only the settings file stays. If even that fails, the message says what is wrong and where the previous version is.
 
@@ -60,6 +60,6 @@ On 2026-12-28 again with the published tool (`a3ea9e31`), the network on and the
 
 - After each switch Moonraker showed the right repository and version, no new warning and, once it had refreshed, no update. Until then, about half a second after its restart, it can still name the latest version of the previous repository.
 - A settings file from the command, given to Restore in our Fluidd, brought the changed settings back.
-- **Known flaw:** the command also prints the output of `wget` and `nginx -t`, among it a long download address. That is harmless. `$$({ nothrow: true })` drops the `quiet` of `$$`; `.nothrow()` after the command keeps it.
+- The published tool also printed the output of `wget` and `nginx -t`, and a wrong hint to reload the page twice. Both are fixed on the branch, not yet in a published build.
 
 Not tested: a real printer, systemd (a stand-in), and an update or a rollback by Moonraker after a switch.

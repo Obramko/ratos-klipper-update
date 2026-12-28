@@ -6,4 +6,4 @@
 #
 # The choice of Fluidd versions, on top of the Moonraker login
 # (feat/moonraker-login, feat/configurator-api-login)
-feat/cli-fluidd-versions 3b9bded0af408b988154d88eaea30076f625132a
+feat/cli-fluidd-versions 57a534fe53e25fd69d0934d37674377b9c1b20d9
