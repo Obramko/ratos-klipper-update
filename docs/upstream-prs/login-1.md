@@ -1,8 +1,6 @@
 # feat(moonraker): make the configurator work when Moonraker requires a login
 
 > Not part of the PR text: post it only after the fork has run on the printer, and first replace the two places marked **[PRINTER: …]** with what was seen there.
->
-> The configurator's own API has no login, and this change makes it able to restart Klipper again when Moonraker requires one. That is left out of the public text on purpose: the maintainers are told privately first, see [login-2.md](login-2.md).
 
 With `force_logins: True` and a Moonraker user, the configurator doesn't work at all. Moonraker then refuses every client without a login, trusted addresses and localhost included, and the configurator never sends one. The setup page keeps loading, Realtime Analysis can't connect, and Klipper isn't restarted after a configuration change, although the log says it was.
 
@@ -24,6 +22,8 @@ With `force_logins: True` and a Moonraker user, the configurator doesn't work at
 **A fix that belongs here:** `migrations.ts` took any failed request for a database without a version and started the migrations again. The first one deletes every value that isn't JSON text, which is all of them after the first run. A single refused request could erase the saved settings. Only a 404 now means "no version".
 
 **If no login is required,** nothing changes: no form, the same requests with one extra `server.info` on the websocket, nothing in the browser's storage. The form can appear with `force_logins: False` too, but only for addresses outside `trusted_clients`, where the configurator didn't work before either.
+
+**Not included:** the configurator's own API still answers without a login, as before. A second pull request makes it follow Moonraker's setting.
 
 **New dependency:** `md5`. Fluidd names its saved logins by the md5 of the printer's address, and browsers have no md5 of their own. The package was already installed as a dependency of `copy-files-from-to`.
 

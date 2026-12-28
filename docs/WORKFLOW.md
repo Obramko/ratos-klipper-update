@@ -13,7 +13,7 @@ Agreed with the owner on 2026-12-28.
 7. The agent may push `fix/...` branches to `Obramko/RatOS-configurator` without asking each time (owner, 2026-12-28). The fork is public, so a branch is pushed only when its pull request form is about to be filled in.
 8. Every change compared with upstream is documented, and the README links its issue and pull request with their state. When one is merged, the state is updated.
 9. The README, UPGRADE, ROLLBACK and TESTPLAN exist in English and Ukrainian. A change goes into both languages in the same commit; `tests/test_translations.py` compares their commands and structure.
-10. A hole that endangers other users is reported to a maintainer privately first.
+10. A hole that endangers other users is reported to a maintainer privately first. The configurator's API without a login is not one: RatOS is made for a trusted local network, so our change is an improvement (owner, 2026-12-28).
 11. Nothing is posted upstream before our fork runs on the owner's printer (owner, 2026-12-28). Until then the texts wait in `docs/upstream-prs`. Before posting, what was seen on the printer goes into them.
 12. Every issue, comment and pull request links the fork and explains that the work was done for it and is useful upstream too, see [below](#where-the-change-comes-from).
 

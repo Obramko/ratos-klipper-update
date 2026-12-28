@@ -1,12 +1,10 @@
 # feat(api): require a login if Moonraker requires one
 
-> Not part of the PR text: this describes a security hole. Tell the maintainers privately first, and open the PR only when they agree. It builds on [login-1.md](login-1.md).
->
-> Neither the private message nor the PR goes out before the fork has run on the printer. First replace the two places marked **[PRINTER: …]** with what was seen there. The private message also needs the Background section.
+> Not part of the PR text: it builds on [login-1.md](login-1.md) and is offered after it. Post it only after the fork has run on the printer, and first replace the two places marked **[PRINTER: …]** with what was seen there.
 
-The configurator's API has no login. Whoever can reach the printer can write its configuration, flash its boards, reboot it and download its configuration files. `force_logins: True` in Moonraker closes Moonraker and Fluidd, but not this.
+RatOS expects the printer to be on a trusted local network, and its default setup works without a login. Some people turn on `force_logins` in Moonraker anyway. Moonraker and Fluidd then ask for a login, but the configurator's API still answers everybody.
 
-With this change the API needs a login whenever Moonraker does.
+This change makes the API follow Moonraker's setting: it needs a login whenever Moonraker does. The default setup keeps working without one.
 
 **On the server**
 

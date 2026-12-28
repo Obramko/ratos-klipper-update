@@ -7,7 +7,7 @@ The research of 2026-12-27, and since 2026-12-28 what was built from it: see [Im
 - **Why it fails.** With `force_logins: True` and at least one user, Moonraker ignores `trusted_clients` completely, localhost included. The configurator never sends a credential, so all its Moonraker traffic is refused: the page's websocket and HTTP calls, the accelerometer socket, and the configurator server's own calls to `localhost:7125`.
 - **Can it use Fluidd's login?** Yes. It is in `localStorage`, not in a cookie. RatOS serves Fluidd at `/` and the configurator at `/configure` on the same origin, so the configurator page can read it. This was tried in Chrome with a real Fluidd build and it works for both sockets.
 - **Recommendation.** Reuse Fluidd's login read-only, and show the configurator's own login form when there is none. The configurator's server should talk to Moonraker over its Unix socket. That is about 350 lines for the browser side and 130 for the server side, plus tests.
-- **A separate hole.** The configurator's own API has no login at all. Moonraker's login does not protect it today, and none of the browser-side designs change that. Closing it is a third step of about 120 lines.
+- **Separate from that:** the configurator's own API has no login at all. Moonraker's login does not cover it today, and none of the browser-side designs change that. Covering it is a third step of about 120 lines.
 
 ## Versions and evidence
 
@@ -335,7 +335,7 @@ None found. On 2026-12-27 searches of issues and pull requests across the Rat-OS
 
 ## Open questions
 
-Decided on 2026-12-28: all three steps go to the printer in one upgrade. Upstream gets two pull requests, and the maintainers hear about the open API privately first.
+Decided on 2026-12-28: all three steps go to the printer in one upgrade. Upstream gets two pull requests. The second is offered as an improvement, not reported as a security hole: RatOS assumes a trusted local network without logins, and Mainsail, its default interface, has no login (owner, 2026-12-28).
 
 For the owner:
 

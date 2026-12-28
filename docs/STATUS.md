@@ -38,7 +38,7 @@ It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-c
 
 Two branches from upstream without port changes: the first with steps 1 and 2 of the research, the second on top of it with step 3. Our fork gets both at once; RatOS is offered them one after the other. The work changes the web app, so our fork will carry its own build of it instead of RatOS's.
 
-Step 3 closes a hole that others have too, and the RatOS repository has neither a security policy nor private vulnerability reports. A maintainer is told privately before a public issue describes it. The code of our fork shows the hole as well, so the order matters for publishing the fork too: open question for the owner. The same goes for this repository, if it becomes public.
+Step 3 is an improvement, not the fix of a security hole (owner, 2026-12-28): RatOS assumes a trusted local network without logins. So no private message is needed, and the fork can be published in the normal order.
 
 ## Fluidd fork
 
