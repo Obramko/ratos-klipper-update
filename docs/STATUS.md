@@ -16,7 +16,7 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Published with the joint build, only in our fork. Works with the real releases, in a container. It prints output of `wget` and `nginx`, and its advice to reload the page twice is wrong. Fixed in `57a534fe`, which is not in the published build `a3ea9e31` but comes with the next one | Coordinator | [cli-fluidd.md](cli-fluidd.md) |
 | Our own build of the configurator's web app, with the shaper formulas of the new Klipper | Published. Patch 0016 keeps pnpm at version 9; without it RatOS's updates stop the web app on 64-bit systems. The owner's printer is 32-bit and not affected. Not offered to RatOS (owner, 2026-12-28) | Coordinator | [web-build.md](web-build.md) |
 | One build and one upgrade with everything, guides and test plan | Done: configurator `a3ea9e31`, Klipper `74a002d5`, Fluidd `v1.39.0-ratos.1`. All tests passed with the printer's Beacon and with the newest one | Owner: upgrade | [UPGRADE.md](../UPGRADE.md) |
-| README in English and Ukrainian | Draft is up to date, waits for the owner's opinion | Owner | Below |
+| README in English and Ukrainian | Done, approved by the owner on 2026-12-28 | Coordinator | [README.md](../README.md), [README.uk.md](../README.uk.md) |
 | UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Done, both languages describe the published build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | After the whole test plan | Owner | [UPGRADE.md](../UPGRADE.md) |
@@ -53,10 +53,4 @@ Others should be able to install without building anything. Each fork is public 
 
 ## README
 
-To be rewritten in English and Ukrainian: friendly, with emoji. It has to say:
-
-- the purpose: RatOS on a current Klipper. Phase correction was only the trigger, not the goal;
-- every change compared with upstream, each with links to its issue and pull request and their state;
-- how to move from stock RatOS to this and back.
-
-When something is merged upstream, its state is updated there.
+When an issue or pull request is opened or merged upstream, its state is updated in both languages.

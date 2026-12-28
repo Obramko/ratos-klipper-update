@@ -4,7 +4,7 @@ import unittest
 
 import stack
 
-GUIDES = ("UPGRADE", "ROLLBACK", "TESTPLAN")
+GUIDES = ("README", "UPGRADE", "ROLLBACK", "TESTPLAN")
 FENCE = re.compile(r"^```.*?^```$", re.M | re.S)
 
 
@@ -47,8 +47,9 @@ class TranslationTest(unittest.TestCase):
                     if target.startswith("https://"):
                         continue
                     path, _, fragment = target.partition("#")
-                    page = (stack.ROOT / path).read_text() if path else text
+                    self.assertTrue((stack.ROOT / path).exists(), target)
                     if fragment:
+                        page = (stack.ROOT / path).read_text() if path else text
                         headings = re.findall(r"^#+ (.+)$", page, re.M)
                         self.assertIn(fragment, map(anchor, headings))
 
