@@ -170,10 +170,10 @@ class SimulatedBeacon:
         dists, periods = self.response
         if dist < dists[0]:
             slope = (periods[1] - periods[0]) / (dists[1] - dists[0])
-            return 1. / (periods[0] + slope * (dist - dists[0]))
+            return float(1. / (periods[0] + slope * (dist - dists[0])))
         if dist > dists[-1]:
             slope = (periods[-2] - periods[-3]) / (dists[-2] - dists[-3])
-            return 1. / (periods[-1] + slope * (dist - dists[-1]))
+            return float(1. / (periods[-1] + slope * (dist - dists[-1])))
         return float(1. / np.interp(dist, dists, periods))
 
     def sample(self, beacon, time):
