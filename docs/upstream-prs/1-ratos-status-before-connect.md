@@ -1,5 +1,7 @@
 # fix(extras): don't raise in get_status() before klippy:connect
 
+Fixes #152
+
 With vanilla Fluidd open, Klipper can crash during startup:
 
     AttributeError: 'NoneType' object has no attribute 'variables'
@@ -11,6 +13,8 @@ Fluidd subscribes to all printer objects, and it can do so while Klipper is stil
 
 The status of both objects after startup is unchanged.
 
-**Testing:** reproduced offline with Klipper in batch mode and a V-Core 4 500 IDEX config, by subscribing to all objects through the `objects/subscribe` endpoint before `klippy:connect`. Klipper stopped with the errors above before the change; with it, startup completes and the client receives the correct `safe_home_position`. Not tested on hardware or with a live Fluidd/Moonraker instance.
+**Testing:** reproduced offline with Klipper in batch mode and a V-Core 4 500 IDEX config, by subscribing to all objects through the `objects/subscribe` endpoint before `klippy:connect`. Klipper stopped with the errors above before the change; with it, startup completes and the client receives the correct `safe_home_position`. The fix is not tested on a printer or with a live Fluidd/Moonraker instance.
 
 Workaround without this fix: open Fluidd after Klipper has started.
+
+**Use of AI:** I used Claude Code to trace the cause, write the fix and draft this text. The bug was reproduced and the fix checked by running Klipper offline in batch mode with my V-Core 4 IDEX config. On my printer: I saw the crash there in May 2026 with Fluidd open; the fix is not tested there.

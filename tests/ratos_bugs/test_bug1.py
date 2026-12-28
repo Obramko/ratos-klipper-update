@@ -14,7 +14,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import stack
 
-STACK = "bug1"
 # Two runs of this file may share the stack
 MODULE = "status_probe_%d" % os.getpid()
 OWNER = "v-core-4-idex-owner"
@@ -104,10 +103,11 @@ def load_config(config):
 
 class StatusBeforeConnectTest(unittest.TestCase):
     maxDiff = 3000
+    stack = "bug1"
 
     @classmethod
     def setUpClass(cls):
-        module = (stack.BUILD / STACK / "klipper" / "klippy" / "extras"
+        module = (stack.BUILD / cls.stack / "klipper" / "klippy" / "extras"
                   / (MODULE + ".py"))
         module.write_text(PROBE)
         cls.addClassCleanup(module.unlink)
@@ -119,8 +119,8 @@ class StatusBeforeConnectTest(unittest.TestCase):
             snapshots, failure = [None], ""
             try:
                 snapshots = stack.run_scenario(
-                    STACK, OWNER, [{"name": "status", "gcode": "M400",
-                                    "status": ["ratos"]}],
+                    self.stack, OWNER, [{"name": "status", "gcode": "M400",
+                                         "status": ["ratos"]}],
                     "[%s]\naction: %s\nevent: %s\noutput: %s\n"
                     % (MODULE, action, event, output))
             except stack.KlippyFailed as e:
@@ -178,7 +178,7 @@ class StatusBeforeConnectTest(unittest.TestCase):
         for config, position in ((OWNER, [250., 250.]),
                                  ("v-core-4-300", [150., 150.])):
             with self.subTest(config=config):
-                result = stack.run_scenario(STACK, config, [
+                result = stack.run_scenario(self.stack, config, [
                     {"name": name, "gcode": name, "status": ["ratos"]}
                     for name in ("M400", "G28")])
                 self.assertEqual(

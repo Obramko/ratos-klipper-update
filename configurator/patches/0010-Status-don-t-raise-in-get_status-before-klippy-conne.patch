@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Sun, 27 Dec 2026 13:30:19 +0200
+Subject: [PATCH] Status: don't raise in get_status() before klippy:connect
+
+A client can subscribe to all printer objects while Klipper is still
+connecting to the boards, and Fluidd does. The ratos and fastconfig
+objects raised an exception then, which stopped Klipper at startup.
+
+Not part of the port: this is a bug in RatOS itself. The same change is
+on the branch fix/ratos-status-before-connect, made for upstream.
+https://github.com/Rat-OS/RatOS-configurator/issues/152
+---
+ configuration/klippy/fastconfig.py | 3 ++-
+ configuration/klippy/ratos.py      | 6 +++++-
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/configuration/klippy/fastconfig.py b/configuration/klippy/fastconfig.py
+index bc54fbee..201d74ab 100644
+--- a/configuration/klippy/fastconfig.py
++++ b/configuration/klippy/fastconfig.py
+@@ -36,7 +36,8 @@ class ImmutablePrinterConfigStatusWrapper(Mapping):
+ 	
+ 	def get_status(self, eventtime=None):
+ 		if not self._initialized:
+-			raise RuntimeError(f"{self.name}: get_status called before initialization!")
++			# Status can be requested before _handle_connect has run, e.g. by a client that subscribes during startup.
++			return {}
+ 		return self
+ 	
+ 	def __deepcopy__(self, memo):
+diff --git a/configuration/klippy/ratos.py b/configuration/klippy/ratos.py
+index 75688a24..7e877372 100644
+--- a/configuration/klippy/ratos.py
++++ b/configuration/klippy/ratos.py
+@@ -853,7 +853,11 @@ class RatOS:
+ 		# a critical RatOS initialization order failure. We cannot continue safely.
+ 		# We don't just call CALCULATE_PRINTABLE_AREA here as this should never
+ 		# happen during normal operation, and the cause should be investigated.
+-		cpa_done = bool(self.gm_calculate_printable_area.variables['calculated'])
++		if none_if_not_valid and self.gm_calculate_printable_area is None:
++			# Status can be requested before _connect has run, e.g. by a client that subscribes during startup.
++			cpa_done = False
++		else:
++			cpa_done = bool(self.gm_calculate_printable_area.variables['calculated'])
+ 		if not cpa_done:
+ 			if none_if_not_valid:
+ 				return (None, None)
