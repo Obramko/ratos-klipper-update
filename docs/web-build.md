@@ -57,9 +57,15 @@ The login needs the new package `md5` at run time. `git pull` installs it throug
 
 After every `git pull` RatOS's hook runs `npm update -g npm pnpm`. That installs the newest pnpm. Since version 11 (April 2026) pnpm ignores the field `pnpm` in `package.json`, notices that the lockfile no longer fits, and stops with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`. `pnpm start` stops as well, so the web app does not come up. Klipper is not affected.
 
+**Only 64-bit systems are affected.** pnpm 11 needs Node 22, and RatOS has Node 18, so npm picks pnpm 12. That is a compiled program, and there is none for 32-bit ARM. RatOS's image for the Raspberry Pi is 32-bit: there npm stops with `pnpm does not ship a prebuilt binary for linux-arm` and puts the old versions back. The hook goes on with the old pnpm, and the web app starts.
+
+- **The owner's printer** (looked at on 2026-12-28, nothing changed): 32-bit, pnpm 10.30.3 and npm 10.9.5 from March, although RatOS updated itself on 2026-11-10. The configurator works.
+- **In a container** with the same versions and Node reporting 32-bit ARM, `npm update -g npm pnpm` fails with that message and both versions stay. `npm install -g pnpm@9` from patch 0016 works there.
+- **RatOS's image for the CB1** is probably 64-bit. Not checked. Nobody seems to have reported the problem to RatOS.
+
 This is a bug in RatOS, not in the port. Patch 0016 makes the scripts install pnpm 9, which RatOS builds with. The hook is a link into the configurator, so already the first update that brings the patch runs the repaired script.
 
-`tests/web/test_hook.sh` runs RatOS's real scripts in a container, for an update of the version published first (`c61bcef6`) for the switch from RatOS's own v2.1.3 with the commands of `UPGRADE.md`, and for the way back with those of `ROLLBACK.md`:
+`tests/web/test_hook.sh` runs RatOS's real scripts in a 64-bit container, for an update of the version published first (`c61bcef6`), for the switch from RatOS's own v2.1.3 with the commands of `UPGRADE.md`, and for the way back with those of `ROLLBACK.md`:
 
 | Start | pnpm before | Without patch 0016 | With it |
 |---|---|---|---|

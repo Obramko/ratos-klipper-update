@@ -52,7 +52,7 @@ sudo systemctl restart ratos-configurator
 
 Wait until the configurator loads in the browser.
 
-**Later, with stock RatOS:** its next update installs the newest pnpm, and then the configurator does not start any more. This is a bug in RatOS and happens without the port too. The [repair](docs/web-build.md#the-pnpm-problem) is one command.
+**Later, with stock RatOS on a 64-bit system:** its next update installs the newest pnpm, and then the configurator does not start any more. This is a bug in RatOS and happens without the port too. RatOS's image for the Raspberry Pi is 32-bit and not affected. The [repair](docs/web-build.md#the-pnpm-problem) is one command.
 
 ## 3. Let RatOS put its Klipper back
 

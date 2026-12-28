@@ -22,7 +22,9 @@ The code is on the branch `feat/cli-fluidd-versions` of the configurator, in `up
 5. Enables Fluidd in nginx, tests the nginx configuration and reloads it.
 6. Writes `[update_manager Fluidd]` and `[update_manager FluiddTheme]` to `moonraker.conf`, once each, and restarts Moonraker.
 
-Running the same command again installs the latest release again. Reload the page twice afterwards, because the browser may show the old version once.
+Running the same command again installs the latest release again.
+
+**In a browser that had Fluidd open before,** the old version stays until you press RELOAD in the message "New content available". Reloading the page yourself doesn't change it, however often you do it. The command's own advice to reload twice is wrong.
 
 **If anything fails,** or you press Ctrl+C, the previous version, the nginx links and `moonraker.conf` are put back. Only the settings file stays. If even that fails, the message says what is wrong and where the previous version is.
 
@@ -54,4 +56,10 @@ In a container with the real nginx, the pinned Moonraker with `force_logins: Tru
 - **All 16 switches** between the four commands, including each one twice. After each: the files, the nginx links, the page nginx serves, `moonraker.conf`, the repository, version and channel in Moonraker's update manager, and that the settings are unchanged.
 - **Ten failures,** each on a first installation and on top of RatOS's fork: no release, `beta` of ours, a damaged download, a build of another repository, nginx refusing its configuration, nginx not reloading, Moonraker not restarting, Moonraker stopped, and Ctrl+C during the download and during Moonraker's restart. Each time everything was as before.
 
-Not tested: a real printer, the real release files and systemd (all three were replaced by stand-ins), an update or a rollback by Moonraker after a switch, and restoring a settings file in the browser.
+On 2026-12-28 again with the published tool (`a3ea9e31`), the network on and the real releases, in this order: RatOS's fork, ours, vanilla, ours, RatOS's fork.
+
+- After each switch Moonraker showed the right repository and version, no new warning and, once it had refreshed, no update. Until then, about half a second after its restart, it can still name the latest version of the previous repository.
+- A settings file from the command, given to Restore in our Fluidd, brought the changed settings back.
+- **Known flaw:** the command also prints the output of `wget` and `nginx -t`, among it a long download address. That is harmless. `$$({ nothrow: true })` drops the `quiet` of `$$`; `.nothrow()` after the command keeps it.
+
+Not tested: a real printer, systemd (a stand-in), and an update or a rollback by Moonraker after a switch.

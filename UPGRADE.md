@@ -56,7 +56,7 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/
 sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 ```
 
-The configurator needs one new package for the Moonraker login. pnpm 11 and later cannot install its packages, and RatOS's updates may have installed such a version, so this line puts version 9 back first.
+The configurator needs one new package for the Moonraker login. pnpm 11 and later cannot install its packages, and on a 64-bit system RatOS's updates may have installed such a version, so this line puts version 9 back first.
 
 ```bash
 sudo systemctl restart ratos-configurator
