@@ -77,6 +77,7 @@ check "it generates the configuration" "diff <(cat '$home/printer_data/config/Ra
 check "ratos --help" "inside '/home/pi/ratos-configurator/app/bin/ratos --help'" "RatOS CLI for interacting"
 check "ratos info" "inside '/home/pi/ratos-configurator/app/bin/ratos info'" "Klipper Version"
 check "ratos extensions list" "inside '/home/pi/ratos-configurator/app/bin/ratos extensions list'" ""
+check "ratos frontend --help" "inside '/home/pi/ratos-configurator/app/bin/ratos frontend --help'" "fluidd-vanilla"
 check "no changes in git" "inside 'cd ~/ratos-configurator && git status --porcelain | wc -l'" "0"
 docker run --rm --network "container:$name" -v "$here:/test:ro" -v "$BUILD/web/pages:/pages" \
 	--user "$(id -u):$(id -g)" -e HOME=/tmp "$browser" python3 /test/pages.py /pages || failed=1

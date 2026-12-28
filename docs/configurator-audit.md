@@ -43,7 +43,7 @@ On all other boards the firmware grows by about 7.5 KB and fits.
 
 ### How patches to `src/scripts` get into the fork
 
-The printer gets the deployment branch, where RatOS's build has moved `src/` to `app/` and compiled the web app. Scripts are copied unchanged, so `scripts/build-configurator-fork.sh` now applies `src/scripts/` patches to `app/scripts/`. It stops if a patch touches the compiled part. A build of the web app from source uses the patches as they are.
+The printer gets the deployment branch, where RatOS's build has moved `src/` to `app/` and compiled the web app. Scripts are copied unchanged. The fork is built from RatOS's source with the patches applied there, see [web-build.md](web-build.md).
 
 ## Compiling and flashing
 

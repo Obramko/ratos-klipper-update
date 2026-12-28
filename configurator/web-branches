@@ -1,6 +1,9 @@
 # Branches of upstream/ratos-configurator that the web build applies after
 # configurator/patches and configurator/web-patches, in this order.
 # Format: <branch> <commit its tip must have>
+# A branch brings all its commits since RatOS's source. So if one branch stands
+# on another, name only the last one.
 #
-# The Moonraker login. The second branch contains the first one.
-feat/configurator-api-login 44570febbf33727b626d49fb80471aed95373f47
+# The choice of Fluidd versions, on top of the Moonraker login
+# (feat/moonraker-login, feat/configurator-api-login)
+feat/cli-fluidd-versions 3b9bded0af408b988154d88eaea30076f625132a
