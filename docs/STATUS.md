@@ -47,6 +47,8 @@ Step 3 closes a hole that others have too, and the RatOS repository has neither 
 
 The owner's `printer.cfg` has `variable_spool_id` in both tool macros, so the old fork's failure to save a spool on Klipper v0.14.0 does concern this printer. The two panels that do nothing (toolhead remapping and spool joining) are the first candidates to leave out.
 
+Bugs of the RatOS fork in the features we carry over are fixed as separate commits on top (owner, 2026-12-28). Which of them are reported is decided when the list is ready. Rat-OS/fluidd has issues switched off, so there it can only be a pull request; vanilla Fluidd accepts issues.
+
 ## Public forks
 
 Others should be able to install without building anything. Each fork is public and built by the scripts here: `Obramko/klipper` and `Obramko/RatOS-configurator` exist, `Obramko/fluidd` is created when its branch is ready. The published versions do not have the version check fix, the bug 1 fix and the login yet, so nobody should install them before the joint build.
