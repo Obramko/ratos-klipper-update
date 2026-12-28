@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Mon, 28 Dec 2026 10:11:00 +0200
+Subject: [PATCH] Boards: keep the firmware of the STM32F042 toolboards small
+ enough
+
+Klipper replaced the options WANT_DISPLAYS, WANT_SENSORS and
+WANT_GPIO_BITBANGING with one option per device, all on by default. The
+AY Caramba and the LDO Orbitool O2 have 32 KB of flash, and their
+firmware no longer fitted.
+
+Switch off what their firmware did not contain before. The old names
+stay, so the files work with both Klipper versions.
+---
+ configuration/boards/ay-caramba/firmware.config      | 11 +++++++++++
+ configuration/boards/ldo-orbitool-o2/firmware.config |  7 +++++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/configuration/boards/ay-caramba/firmware.config b/configuration/boards/ay-caramba/firmware.config
+index cf05266c..1b8289c2 100644
+--- a/configuration/boards/ay-caramba/firmware.config
++++ b/configuration/boards/ay-caramba/firmware.config
+@@ -92,6 +92,17 @@ CONFIG_WANT_LIS2DW=y
+ # CONFIG_WANT_LDC1612 is not set
+ CONFIG_WANT_SOFTWARE_I2C=y
+ CONFIG_WANT_SOFTWARE_SPI=y
++# CONFIG_WANT_ST7920 is not set
++# CONFIG_WANT_HD44780 is not set
++# CONFIG_WANT_ADXL345 is not set
++# CONFIG_WANT_BMI160 is not set
++# CONFIG_WANT_MPU9250 is not set
++# CONFIG_WANT_ICM20948 is not set
++# CONFIG_WANT_THERMOCOUPLE is not set
++# CONFIG_WANT_SENSOR_ANGLE is not set
++# CONFIG_WANT_CS1237 is not set
++# CONFIG_WANT_ADS131M0X is not set
++# CONFIG_WANT_TRIGGER_ANALOG is not set
+ CONFIG_NEED_SENSOR_BULK=y
+ 
+ #
+diff --git a/configuration/boards/ldo-orbitool-o2/firmware.config b/configuration/boards/ldo-orbitool-o2/firmware.config
+index 7cf14165..60ca02c5 100644
+--- a/configuration/boards/ldo-orbitool-o2/firmware.config
++++ b/configuration/boards/ldo-orbitool-o2/firmware.config
+@@ -93,6 +93,13 @@ CONFIG_WANT_LIS2DW=y
+ # CONFIG_WANT_LDC1612 is not set
+ # CONFIG_WANT_SOFTWARE_I2C is not set
+ # CONFIG_WANT_SOFTWARE_SPI is not set
++# CONFIG_WANT_ST7920 is not set
++# CONFIG_WANT_HD44780 is not set
++# CONFIG_WANT_BMI160 is not set
++# CONFIG_WANT_ICM20948 is not set
++# CONFIG_WANT_CS1237 is not set
++# CONFIG_WANT_ADS131M0X is not set
++# CONFIG_WANT_TRIGGER_ANALOG is not set
+ CONFIG_NEED_SENSOR_BULK=y
+ 
+ #
