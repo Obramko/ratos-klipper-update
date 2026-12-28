@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Mon, 28 Dec 2026 11:49:44 +0200
+Subject: [PATCH] Updates: keep pnpm at version 9
+
+The post-merge hook updates pnpm to the newest version. Since version 11,
+pnpm no longer reads the "pnpm" field of package.json, so it stops with
+ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: no packages are installed, "pnpm start"
+fails too and the configurator does not come up after an update.
+
+This is a bug in RatOS itself, not part of the port. RatOS builds with
+pnpm 9.1.
+---
+ src/scripts/common.sh | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/src/scripts/common.sh b/src/scripts/common.sh
+index 4b39a66..4a45b65 100755
+--- a/src/scripts/common.sh
++++ b/src/scripts/common.sh
+@@ -14,7 +14,9 @@ report_status()
+ update_package_managers()
+ {
+     report_status "Updating npm and pnpm..."
+-    npm update -g npm pnpm
++    npm update -g npm
++    # pnpm 11 and later refuse the "pnpm" field in package.json
++    npm install -g pnpm@9
+ }
+ 
+ install_or_update_service_file()
+@@ -72,7 +74,7 @@ pnpm_install() {
+ ensure_pnpm_installation() {
+ 	if ! which pnpm &> /dev/null; then
+ 		report_status "Installing pnpm"
+-		npm install -g pnpm
++		npm install -g pnpm@9
+ 		# remove old node modules
+ 		rm -rf "$SRC_DIR/node_modules"
+ 		pnpm_install
