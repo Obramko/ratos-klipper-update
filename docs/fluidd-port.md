@@ -239,7 +239,7 @@ sudo systemctl restart moonraker
 
 Changing only `repo:` does not work: Moonraker reads the repository from `release_info.json` in `~/fluidd` and would go on installing the old fork.
 
-Reload the page twice in the browser. The first load may still show the old version from the browser's cache.
+If the browser still shows the old version from its cache, press RELOAD in the message "New content available". Reloading the page yourself does not help.
 
 Do not run `ratos frontend fluidd-experimental` afterwards. It installs RatOS's fork again.
 

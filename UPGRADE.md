@@ -146,7 +146,7 @@ This is vanilla Fluidd with the useful parts of RatOS's fork ([what is in it](do
 ratos frontend fluidd
 ```
 
-The command first saves your Fluidd settings to a file and shows where. If anything fails, it puts the old version back. Reload the page twice afterwards.
+The command first saves your Fluidd settings to a file and shows where. If anything fails, it puts the old version back. If the browser still shows the old version afterwards, press RELOAD in the message "New content available". Ignore the command's own advice to reload the page twice, and the lines from `wget` and `nginx` that it prints.
 
 To switch later, use the same command with `fluidd-vanilla` (official), `fluidd-experimental` (RatOS's fork) or `mainsail`. Do not do this during a print, because Moonraker is restarted ([details](docs/cli-fluidd.md)).
 
