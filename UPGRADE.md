@@ -2,7 +2,7 @@
 
 **English** · [Українська](UPGRADE.uk.md)
 
-From stock RatOS 2.1.3 (Klipper v0.12.0-402-g2817b348) to RatOS 2.1.3 on Klipper v0.14.0. **None of this has run on a real printer.** The update scripts were tested in a container, the motion in Klipper's batch mode. What that leaves open is in [RISKS.md](RISKS.md).
+From stock RatOS 2.1.3 (Klipper v0.12.0-402-g2817b348) to RatOS 2.1.3 on Klipper v0.14.0, with our build of the configurator and our Fluidd. **None of this has run on a real printer.** The update scripts were tested in a container, the motion in Klipper's batch mode. What that leaves open is in [RISKS.md](RISKS.md).
 
 Plan for one session without interruption: after step 4 the printer does not work until step 6 is done. Do not start with a print waiting. The way back from every step is in [ROLLBACK.md](ROLLBACK.md).
 
@@ -21,6 +21,16 @@ git -C ~/ratos-configurator rev-parse HEAD && git -C ~/ratos-configurator branch
 ```
 
 Expected: `20e582a9ff84c31bafd2f1db2f1b9921be7e6f57`, `v2.1.x-deployment-2`, and no files. **With another commit, stop:** RatOS has been updated since this port was made, and the port has to be rebuilt for the new version first (see [the end of this page](#later-updates)).
+
+```bash
+pnpm --version
+```
+
+Expected: 9 or 10. pnpm 11 and later cannot install the configurator's packages. If you have one of those:
+
+```bash
+sudo npm install -g pnpm@9
+```
 
 ## 2. Back up
 
@@ -53,10 +63,16 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/
 ```
 
 ```bash
+cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+```
+
+The configurator needs one new package for the Moonraker login. Without this line its pages answer with error 500.
+
+```bash
 sudo systemctl restart ratos-configurator
 ```
 
-Open the configurator in the browser and wait until it loads. The next step needs it.
+Open the configurator in the browser and wait until it loads. If Moonraker has `force_logins: True`, it uses the login you have in Fluidd, or asks for one. The next step needs it.
 
 ```bash
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
@@ -86,7 +102,7 @@ ratos flash
 
 This flashes one board after the other. Klipper starts in between and shows a protocol error until all boards are done. That is expected. "Attempting to recover" is RatOS's second try, not yet a failure.
 
-**A success message is not proof.** RatOS reports success when the board is there again, even if nothing was written to it. So check that all three boards came back, and check their versions in step 6:
+`ratos flash` reports a board as flashed only if there is a sign that the firmware was written and the board is there again. "The device is there, but there is no sign that the firmware was written" means that the board still runs its old firmware, or that this could not be found out: flash it once more. Check that all three boards came back; their versions follow in step 6:
 
 ```bash
 ls -l /dev/RatOS/
@@ -100,7 +116,7 @@ lsusb -d 0483:df11
 
 If this lists a device, flash that board with the DFU button on the hardware page of the configurator, one board at a time. If it lists nothing, repeat `ratos flash` once, then flash the board as you did the first time.
 
-Then the Raspberry Pi itself, which Klipper uses as a fourth board (`rpi`). On this printer it still had firmware from July 2024, so earlier updates did not reach it. `ratos flash` reports success for it in any case, so do this too:
+Then the Raspberry Pi itself, which Klipper uses as a fourth board (`rpi`). On this printer it still had firmware from July 2024, so earlier updates did not reach it. Why is not known. `ratos flash` now reports an error if flashing it fails. If it does, or if step 6 shows an old version for `rpi`, do this:
 
 ```bash
 sudo systemctl stop klipper
@@ -124,7 +140,19 @@ sudo systemctl start klipper
 
 In Mainsail, *Machine* must show `v0.14.0-7-g…` for `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi`. The first start takes longer, because Klipper compiles its C helper. A board with another version was not flashed: repeat step 5 for it.
 
-If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That crash was there before the port ([PLAN.md](PLAN.md), section 12).
+RatOS could crash Klipper at start while Fluidd was open. The fork has a fix for that. If it happens all the same, keep `klippy.log`, close Fluidd and restart.
+
+## 7. Install our Fluidd
+
+This is vanilla Fluidd with the useful parts of RatOS's fork ([what is in it](docs/fluidd-port.md)). You can also do it later or leave it out. It needs a running Moonraker.
+
+```bash
+ratos frontend fluidd
+```
+
+The command first saves your Fluidd settings to a file and shows where. If anything fails, it puts the old version back. Reload the page twice afterwards.
+
+To switch later, use the same command with `fluidd-vanilla` (official), `fluidd-experimental` (RatOS's fork) or `mainsail`. Do not do this during a print, because Moonraker is restarted ([details](docs/cli-fluidd.md)).
 
 **Do not home or print yet.** Go through [TESTPLAN.md](TESTPLAN.md) from test 1.
 
@@ -136,11 +164,14 @@ If Klipper crashes at start while Fluidd is open, close Fluidd and restart. That
 - **`PID_CALIBRATE`** now gives smaller values, down to about half, because Klipper corrected the calculation. Your saved values keep working, there is no need to calibrate again.
 - **Input shapers** of the EI types were redefined. Measure again after the test plan with `GENERATE_SHAPER_GRAPHS` and enter the values as `variable_shaper_*`, as before. **Never put values into `[input_shaper]`:** on a printer with a second carriage the new Klipper then refuses to start.
 - **`PROBE` and `PROBE_ACCURACY`** print heights relative to the bed, not to the probe offset.
+- **`LOAD_FILAMENT`, `UNLOAD_FILAMENT` and `COLD_PULL`** refuse to work in COPY and MIRROR. Before, they turned both extruders or none. A filament change during a COPY or MIRROR print works as before, because the pause switches to single mode.
+- **The configurator** needs a login if Moonraker has `force_logins: True`, and VAOC and Realtime Analysis now work with it.
 
 ## Things that would undo the port
 
 - **"Recover" in Mainsail's update manager**, soft or hard, for Klipper. It may put stock Klipper back. If it happened, run step 4's `ratos-update.sh` again and check the commit.
 - **Updating Klipper by hand** (`git pull` in `~/klipper`).
+- **"Rollback" for Fluidd in the update manager**, right after a switch. It can bring back the version from the other repository. Use `ratos frontend`.
 
 ## Beacon updates
 
@@ -184,12 +215,12 @@ The plugin moves both carriages by itself, including mirrored diagonal moves for
 
 ## Later updates
 
-The printer now follows the two forks, so new RatOS versions do not arrive by themselves. To take one over:
+The printer now follows our forks, so new RatOS versions do not arrive by themselves. To take one over:
 
 1. Set the new commits in [fork.conf](fork.conf).
 2. Run `./rebuild.sh`. It stops if a patch does not apply any more or RatOS changed one of the patched files.
 3. Delete `build/reference`, run `tests/run_all.sh`, and explain or fix every difference.
-4. Push both branches from `build/fork/` to the forks, and Klipper's release tag with them. Without the tag the version numbers in the guides do not appear. **Never remove an old Klipper commit from its fork:** a printer that has not updated yet still needs the commit it is pinned to. Keep it with a tag.
+4. Publish the configurator as described in [docs/web-build.md](docs/web-build.md). Push the Klipper branch from `build/fork/klipper` to its fork, and Klipper's release tag with it. Without the tag the version numbers in the guides do not appear. **Never remove an old Klipper commit from its fork:** a printer that has not updated yet still needs the commit it is pinned to. Keep it with a tag.
 5. On the printer, update through Mainsail as usual. Then flash all boards again (step 5) if the Klipper commit changed.
 
 Klipper releases after v0.14.0 will need more work: `corexy_stepper_alloc`, which RatOS's kinematics use, is already gone on Klipper's master branch.

@@ -26,6 +26,14 @@
 
 ## 2. Перемкни конфігуратор назад
 
+Спершу поверни той вебінтерфейс, який був. Це вміє лише наша команда `ratos`, тож зроби це до всього іншого. Fluidd від RatOS:
+
+```bash
+ratos frontend fluidd-experimental
+```
+
+Якщо в тебе був Mainsail, запусти натомість `ratos frontend mainsail`. Якщо ти не запускав `ratos frontend fluidd`, пропусти це. Якщо після цього панель виглядає не так, віднови у Fluidd найновіший `fluidd-settings-….json` у Settings > General. Не користуйся для цього кнопкою Rollback у менеджері оновлень: вона може повернути не ту версію.
+
 ```bash
 sudo systemctl stop klipper
 ```
@@ -35,10 +43,16 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Rat-OS/R
 ```
 
 ```bash
+cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+```
+
+```bash
 sudo systemctl restart ratos-configurator
 ```
 
 Дочекайся, поки конфігуратор завантажиться в браузері.
+
+**Пізніше, вже на стоковому RatOS:** його наступне оновлення поставить найновіший pnpm, і конфігуратор перестане запускатися. Це баг RatOS, він трапляється й без порту. [Виправляється](docs/web-build.md#the-pnpm-problem) однією командою (англійською).
 
 ## 3. Дай RatOS повернути свій Klipper
 

@@ -8,14 +8,14 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 |---|---|---|---|
 | Port to Klipper v0.14.0 | Checked offline, not on the printer. The published forks are older than this repository | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready, but wait until the fork runs on the printer | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
-| Moonraker login | Written and reviewed: browser and server in one branch, the login for the configurator's own API in a second one on top. Not on the printer, waits for the web build | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
-| Fluidd fork | In progress: the useful RatOS changes on top of the newest vanilla release, the old fork's bugs fixed, and since 2026-12-28 also the header logo and the RatOS theme on new installations | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
+| Moonraker login | Written and reviewed. Part of the joint build. Not on the printer | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
+| Fluidd fork | Written and reviewed: branch `ratos/v1.39.0`, 27 commits, with the header logo and the theme for new installations. The repository `Obramko/fluidd` and the first release are made together with the joint build | Coordinator | [fluidd-port.md](fluidd-port.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
-| RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | To be fixed as patches 0013 and 0014 (owner, 2026-12-28) | Session `configurator-klipper` | [configurator-audit.md](configurator-audit.md) |
-| RatOS's filament macros accept copy and mirror mode | To be fixed as patch 0015 (owner, 2026-12-28) | Session `fluidd-fork` | [fluidd-port.md](fluidd-port.md) |
-| `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Started (owner, 2026-12-28). Only in our fork for now | Session `moonraker-auth` | |
-| Our own build of the configurator's web app, with the shaper formulas of the new Klipper | In progress. The login needs this build too | Session `configurator-klipper` | Below |
-| One build and one upgrade with everything, guides and test plan | Waits for the login, the Fluidd fork and the web build | Not started | |
+| RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | Fixed as patches 0013 and 0014, tested with simulated boards. Texts for RatOS wait for the printer | Coordinator | [Text 1](upstream-prs/flash-1-false-success.md), [text 2](upstream-prs/flash-2-klipper-stopped.md) |
+| RatOS's filament macros accept copy and mirror mode | Patch 0015 works for loading and unloading; `COLD_PULL` is being added | Session `fluidd-fork` | [fluidd-port.md](fluidd-port.md) |
+| `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Written and reviewed, only in our fork. Part of the joint build | Coordinator | [cli-fluidd.md](cli-fluidd.md) |
+| Our own build of the configurator's web app, with the shaper formulas of the new Klipper | Works in a container. Updates also need pnpm kept at version 9, which is a RatOS bug | Session `configurator-klipper` | [web-build.md](web-build.md) |
+| One build and one upgrade with everything, guides and test plan | Guides are updated for it. The build and its tests are running. **Do not upgrade the printer before it is published** | Session `configurator-klipper` | [UPGRADE.md](../UPGRADE.md) |
 | README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
 | UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Written for the current state; both languages change with the joint build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |

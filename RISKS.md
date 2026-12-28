@@ -13,12 +13,15 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 | Direction of each motor | The step counts match the old stack, the wiring is not simulated | A carriage goes the wrong way | TESTPLAN 2 |
 | Timing between boards | Step times of homing depend on the clock in batch mode, so only positions were compared there | `Timer too close`, lost steps | TESTPLAN 8 and 11 |
 | New firmware on the boards | 48 of RatOS's 49 boards were compiled; the last one fails with the old Klipper too. The configurator's own code flashed simulated versions of the owner's four devices | A board does not enter its bootloader or does not answer. The old firmware can be flashed again | UPGRADE step 5 |
-| Whether a board was really written | RatOS reports success as soon as the board is there again | A board keeps the old firmware and Klipper does not start | UPGRADE step 6, versions |
+| Whether a board was really written | With patch 0013 RatOS reports success only if the tool says that the firmware was written. Tested with simulated boards; the real `dfu-util` was only read | A written board may be reported as failed: flash it again | UPGRADE step 6, versions |
 | Load on the Raspberry Pi | Tests ran on a PC | `Timer too close` in long prints | TESTPLAN 11 |
 | Adaptive heat soak | Needs live temperature drift. It is off in the owner's config | Wrong or endless soaking for those who use it | Not in the test plan |
 | Resonance measurement results | No accelerometer. The motion was compared, and the way from made-up samples to the finished graphs, including the RatOS scripts that draw them | Different shaper recommendations. Klipper itself changed this test | TESTPLAN 12 |
 | Phase correction itself | Needs motor angles and an accelerometer | Correction does not help or makes noise worse | After the test plan |
 | Board version check on the configurator's hardware page | Fixed and run against simulated boards, not over real USB | Boards are shown as unresponsive | TESTPLAN 1 |
+| Our build of the configurator's web app | It ran in a container on a PC with a stand-in for Moonraker, not on the Raspberry Pi's processor | The configurator does not start. Klipper is not affected | UPGRADE step 4 |
+| Moonraker login in the configurator | Tried in Chrome on two Moonraker versions with a stand-in for Klipper | Pages stay empty or ask for a login again. Do not save settings then | TESTPLAN 9 |
+| Our Fluidd, and switching with `ratos frontend` | Tried with a simulated printer and local copies of the releases; systemd was a stand-in | The page does not load. `ratos frontend mainsail` or the saved settings file helps | UPGRADE step 7 |
 | VAOC camera page | Only the G-code side ran | Page does not work | TESTPLAN 9 |
 | `ratos-update.sh`, Moonraker's updates | Only the Klipper migration script and the git commands of the guides were run | An update stops halfway; see ROLLBACK | UPGRADE steps 4 and 5 |
 
@@ -35,9 +38,8 @@ The port has been checked only offline: Klipper's batch mode, which computes eve
 
 The rules the comparison applies are in [tests/accepted.json](tests/accepted.json).
 
-## Known and not fixed yet
+## Known and not fixed
 
-- **Realtime Analysis** recommends 2 to 10% too much acceleration for the shapers `ei`, `2hump_ei` and `3hump_ei`, because it still uses Klipper's old formulas. `mzv` is right. The fix needs a build of the web app and comes with the Moonraker login.
 - **Boards with an STM32H723** run at 520 MHz instead of 400 with the new Klipper. That is Klipper's own change; the owner's printer has none.
 
 Everything in the configurator that depends on Klipper is listed in [docs/configurator-audit.md](docs/configurator-audit.md).
@@ -49,7 +51,7 @@ All eighteen stock configs (V-Core 4 and 4.1; standard, Hybrid, IDEX; 300, 400, 
 ## Risks that stay
 
 - **Beacon is not pinned**, by decision. An update can bring a version nobody tried with this port. See UPGRADE, "Beacon updates".
-- **Two forks to maintain.** RatOS fixes arrive only after a rebuild.
+- **Three forks to maintain:** Klipper, the configurator and Fluidd. RatOS's and Fluidd's fixes arrive only after a rebuild.
 - **The next Klipper release** removes functions RatOS's kinematics still use.
 - **Klipper v0.14.0 fails to start in a completely clean git checkout.** A bug in Klipper itself. It does not happen on a printer, because the compiled helper and the RatOS modules are always there.
 

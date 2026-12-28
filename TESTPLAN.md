@@ -15,7 +15,7 @@ Before you start: clean the nozzles, take anything loose off the bed, leave the 
 ## 1. The software starts, nothing moves
 
 1. Mainsail shows Klipper as ready, without errors.
-2. In *Machine*, all MCUs (`mcu`, `toolboard_t0`, `toolboard_t1`, `rpi`) show the same new version as the host. An older one was not flashed.
+2. In *Machine*, all MCUs (`mcu`, `toolboard_t0`, `toolboard_t1`, `rpi`) show the same new version as the host. An older one was not flashed. `ratos flash` must have reported 4/4.
 3. The hardware page of the RatOS configurator shows the version of each board and no "unresponsive". The page stops and starts Klipper for this, so never open it while printing.
 4. Temperatures of both hotends and the bed are plausible. Fans react.
 5. `grep "json encoding error" ~/printer_data/logs/klippy.log` over SSH prints nothing.
@@ -232,7 +232,7 @@ Leave the printer alone with motors on for a minute, then `M84` and `G28` again.
 
 ## 9. VAOC
 
-The VAOC page does not work while Moonraker has `force_logins: True`, before the upgrade as well as after it. See the workaround and what it exposes in [docs/moonraker-auth.md](docs/moonraker-auth.md#workaround-available-today), and undo it after the calibration.
+With `force_logins: True` the page now uses your login from Fluidd or asks for one. Before you save anything, check that the page shows your stored settings and not empty ones. If it shows empty ones, stop: do not save, and keep the backup from the upgrade.
 
 Open the VAOC page in the RatOS configurator and start a calibration without changing anything yet.
 
@@ -248,7 +248,7 @@ Z_OFFSET_QUERY_PROBE
 
 ## 10. Heaters and extruders
 
-Heat one hotend, then the other, then the bed. Extrude 20 mm with each. Check that the right extruder turns for `T0` and `T1`, and in COPY both.
+Heat one hotend, then the other, then the bed. Extrude 20 mm with each. Check that the right extruder turns for `T0` and `T1`, and in COPY both. In COPY, `LOAD_FILAMENT TOOLHEAD=1` must be refused and no extruder may turn.
 
 ## 11. First prints
 
@@ -262,6 +262,6 @@ Heat one hotend, then the other, then the bed. Extrude 20 mm with each. Check th
 
 ## 12. After all of this has passed
 
-Measure the input shapers again with `GENERATE_SHAPER_GRAPHS`. The resonance measurement in Klipper v0.14.0 differs a little from the old one. Enter the values as before (`variable_shaper_*`), **never in `[input_shaper]`**: Klipper would refuse to start. Then install phase correction as described in [UPGRADE.md](UPGRADE.md#phase-correction).
+Open Realtime Analysis in the configurator once and check that it draws. Measure the input shapers again with `GENERATE_SHAPER_GRAPHS`. The resonance measurement in Klipper v0.14.0 differs a little from the old one. Enter the values as before (`variable_shaper_*`), **never in `[input_shaper]`**: Klipper would refuse to start. Then install phase correction as described in [UPGRADE.md](UPGRADE.md#phase-correction).
 
 **After each later Beacon update** repeat test 6 from the beginning, with the hand on the switch.

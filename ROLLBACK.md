@@ -26,6 +26,14 @@ The old Klipper does not start with it. Delete the `[phase_correction]` section 
 
 ## 2. Switch the configurator back
 
+First go back to the web interface you had. Only our `ratos` command can do that, so do it before the rest. RatOS's Fluidd:
+
+```bash
+ratos frontend fluidd-experimental
+```
+
+If you used Mainsail, run `ratos frontend mainsail` instead. If you never ran `ratos frontend fluidd`, skip this. If the dashboard looks wrong afterwards, restore the newest `fluidd-settings-….json` in Fluidd under Settings > General. Do not use the Rollback button of the update manager for this: it can bring back the wrong version.
+
 ```bash
 sudo systemctl stop klipper
 ```
@@ -35,10 +43,16 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Rat-OS/R
 ```
 
 ```bash
+cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+```
+
+```bash
 sudo systemctl restart ratos-configurator
 ```
 
 Wait until the configurator loads in the browser.
+
+**Later, with stock RatOS:** its next update installs the newest pnpm, and then the configurator does not start any more. This is a bug in RatOS and happens without the port too. The [repair](docs/web-build.md#the-pnpm-problem) is one command.
 
 ## 3. Let RatOS put its Klipper back
 
