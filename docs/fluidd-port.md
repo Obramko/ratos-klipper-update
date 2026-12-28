@@ -183,7 +183,7 @@ The `localStorage` keys `user-token-…`, `refresh-token-…` and `appInstances`
 
 ### 1. Get `fluidd.zip`
 
-After the first GitHub release it is the file attached to that release. Until then build it on the computer. In `upstream/fluidd-work`:
+`ratos frontend fluidd` in our configurator fork does all of this by itself, see [cli-fluidd.md](cli-fluidd.md). By hand: take the file attached to the [release](https://github.com/Obramko/fluidd/releases/latest), or build it on the computer. In `upstream/fluidd-work`:
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1 -v "$PWD:$PWD" -w "$PWD" node:26-bookworm bash -c 'npm i --prefix /tmp/pnpm pnpm@12.30.1 && export PATH=/tmp/pnpm/node_modules/.bin:$PATH && pnpm i --frozen-lockfile && pnpm run build'
@@ -237,7 +237,7 @@ info_tags:
 sudo systemctl restart moonraker
 ```
 
-Changing only `repo:` does not work: Moonraker reads the repository from `release_info.json` in `~/fluidd` and would go on installing the old fork. Until `Obramko/fluidd` has a release, Moonraker cannot find a newer version and reports a GitHub error for this entry. The interface itself works.
+Changing only `repo:` does not work: Moonraker reads the repository from `release_info.json` in `~/fluidd` and would go on installing the old fork.
 
 Reload the page twice in the browser. The first load may still show the old version from the browser's cache.
 

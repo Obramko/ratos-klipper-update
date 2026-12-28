@@ -2,7 +2,7 @@
 
 **English** · [Українська](ROLLBACK.uk.md)
 
-Not tested on a real printer. The Klipper part (step 3) was tested in a container: RatOS's own script takes the fork back to its pinned commit.
+Not tested on a real printer. Steps 2 and 3 were tested in a container: RatOS's own configurator starts again, and its script takes the fork back to its pinned commit.
 
 **Where are you?**
 

@@ -6,18 +6,18 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 
 | Topic | State | Who | Where |
 |---|---|---|---|
-| Port to Klipper v0.14.0 | Checked offline, not on the printer. The published forks are older than this repository | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
+| Port to Klipper v0.14.0 | Published on 2026-12-28. Checked offline, not on the printer | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 and the pull request text are ready, but wait until the fork runs on the printer | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
-| Moonraker login | Written and reviewed. Part of the joint build. Not on the printer | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
-| Fluidd fork | Written and reviewed: branch `ratos/v1.39.0`, 27 commits, with the header logo and the theme for new installations. The repository `Obramko/fluidd` and the first release are made together with the joint build | Coordinator | [fluidd-port.md](fluidd-port.md) |
+| Moonraker login | Published with the joint build. Not on the printer | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
+| Fluidd fork | Published: [Obramko/fluidd](https://github.com/Obramko/fluidd), release `v1.39.0-ratos.1`. Not on the printer | Coordinator | [fluidd-port.md](fluidd-port.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
 | RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | Fixed as patches 0013 and 0014, tested with simulated boards. Texts for RatOS wait for the printer | Coordinator | [Text 1](upstream-prs/flash-1-false-success.md), [text 2](upstream-prs/flash-2-klipper-stopped.md) |
-| RatOS's filament macros accept copy and mirror mode | Fixed for loading and unloading as patch 0015. `COLD_PULL` stays as RatOS has it, on purpose (owner, 2026-12-28) | Session `fluidd-fork` | [fluidd-port.md](fluidd-port.md) |
-| `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Written and reviewed, only in our fork. Part of the joint build | Coordinator | [cli-fluidd.md](cli-fluidd.md) |
-| Our own build of the configurator's web app, with the shaper formulas of the new Klipper | Works in a container. Updates also need pnpm kept at version 9, which is a RatOS bug | Session `configurator-klipper` | [web-build.md](web-build.md) |
-| One build and one upgrade with everything, guides and test plan | Guides are updated for it. The build and its tests are running. **Do not upgrade the printer before it is published** | Session `configurator-klipper` | [UPGRADE.md](../UPGRADE.md) |
-| README in English and Ukrainian | Draft written, waits for the owner's opinion and the final upgrade steps | Coordinator | Below |
-| UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Written for the current state; both languages change with the joint build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
+| RatOS's filament macros accept copy and mirror mode | Fixed for loading and unloading as patch 0015, text for RatOS waits for the printer. `COLD_PULL` stays as RatOS has it, on purpose (owner, 2026-12-28) | Coordinator | [Text](upstream-prs/filament-copy-mode.md) |
+| `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Published with the joint build, only in our fork | Coordinator | [cli-fluidd.md](cli-fluidd.md) |
+| Our own build of the configurator's web app, with the shaper formulas of the new Klipper | Published. Patch 0016 keeps pnpm at version 9; without it RatOS's updates stop the web app. Whether RatOS is offered that fix is open, first the printer's pnpm version is needed | Coordinator | [web-build.md](web-build.md) |
+| One build and one upgrade with everything, guides and test plan | Done: configurator `a3ea9e31`, Klipper `74a002d5`, Fluidd `v1.39.0-ratos.1`. All tests passed with the printer's Beacon and with the newest one | Owner: upgrade | [UPGRADE.md](../UPGRADE.md) |
+| README in English and Ukrainian | Draft is up to date, waits for the owner's opinion | Owner | Below |
+| UPGRADE, ROLLBACK and TESTPLAN in Ukrainian | Done, both languages describe the published build | Coordinator | [UPGRADE.uk.md](../UPGRADE.uk.md) |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | After the whole test plan | Owner | [UPGRADE.md](../UPGRADE.md) |
 | Switching between Klipper and Kalico | Idea for a late stage, perhaps through the `ratos` command | Not started | |
@@ -27,7 +27,7 @@ Everything goes to the printer in one upgrade: Klipper, the configurator with th
 
 ## Realtime Analysis and the EI shapers
 
-The web app has its own copy of Klipper's shaper formulas, and Klipper changed those of `ei`, `2hump_ei` and `3hump_ei`. To be fixed together with the first build of the web app, which the login needs anyway.
+The web app has its own copy of Klipper's shaper formulas, and Klipper changed those of `ei`, `2hump_ei` and `3hump_ei`. Fixed in the joint build.
 
 ## RatOS bug 1
 
@@ -49,7 +49,7 @@ Bugs of the RatOS fork in the features we carry over are fixed as separate commi
 
 ## Public forks
 
-Others should be able to install without building anything. Each fork is public and built by the scripts here: `Obramko/klipper` and `Obramko/RatOS-configurator` exist, `Obramko/fluidd` is created when its branch is ready. The published versions do not have the version check fix, the bug 1 fix and the login yet, so nobody should install them before the joint build.
+Others should be able to install without building anything. Each fork is public and built by the scripts here: `Obramko/klipper`, `Obramko/RatOS-configurator` and `Obramko/fluidd`. All three hold the joint build of 2026-12-28.
 
 ## README
 

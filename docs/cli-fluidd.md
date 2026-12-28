@@ -38,7 +38,7 @@ The files are not deleted automatically. The debug zip leaves them out.
 
 ## Things to know
 
-- **No release of ours yet.** Until `Obramko/fluidd` has one, `ratos frontend fluidd` says so and changes nothing.
+- **First release of ours:** `v1.39.0-ratos.1`, published on 2026-12-28.
 - **Files you added to `~/fluidd`** are gone after a switch, as after an update by Moonraker.
 - **Rollback in the update manager.** Moonraker remembers the version from before its own last update, and its repository. Right after a switch, its Rollback button can therefore bring back a version from the other repository. Use the `ratos` command to switch.
 - **Moonraker is restarted,** as before. Don't switch during a print.

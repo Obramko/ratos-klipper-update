@@ -6,7 +6,7 @@
 
 - A build without our changes matches RatOS's own v2.1.3. Every difference is explained below.
 - With all patches, the shaper fix, the login and the choice of Fluidd versions it builds, starts and works in a container like the printer: Debian 11, Node 18.
-- The new commit comes after the one published now (`c61bcef6`). A printer gets it with a normal `git pull`.
+- Published on 2026-12-28 as `a3ea9e31`, source `source/mainline-a3ea9e31`. It comes after the first version (`c61bcef6`), and a printer gets it with a normal `git pull`.
 - RatOS's own update script broke the web app after a normal update. Patch 0016 prevents that, see [The pnpm problem](#the-pnpm-problem).
 
 Not checked: a real printer, its ARM processor, and the pages with a real Moonraker.
@@ -25,13 +25,13 @@ This takes about 15 minutes: the build 2 to 4.5, `test_hook.sh` 8 to 10, the oth
 Publish exactly the commit that was checked. A second build is never the same byte for byte, see below.
 
 ```bash
-git -C build/web/fork push https://github.com/Obramko/RatOS-configurator.git v2.1.x-mainline-deployment
+git -C build/web/fork push https://Obramko@github.com/Obramko/RatOS-configurator.git v2.1.x-mainline-deployment
 ```
 
 The configurator is under the GPL, so the source of a published build must be public too. The script keeps it in the branch `source`. A tag never needs a forced push:
 
 ```bash
-git -C build/web/fork push https://github.com/Obramko/RatOS-configurator.git source:refs/tags/source/mainline-$(git -C build/web/fork rev-parse --short=8 v2.1.x-mainline-deployment)
+git -C build/web/fork push https://Obramko@github.com/Obramko/RatOS-configurator.git source:refs/tags/source/mainline-$(git -C build/web/fork rev-parse --short=8 v2.1.x-mainline-deployment)
 ```
 
 Then set `CONFIGURATOR_FORK_PUBLISHED_COMMIT` in `fork.conf` to the new commit, and update the commit id in `UPGRADE.md`.
@@ -59,7 +59,7 @@ After every `git pull` RatOS's hook runs `npm update -g npm pnpm`. That installs
 
 This is a bug in RatOS, not in the port. Patch 0016 makes the scripts install pnpm 9, which RatOS builds with. The hook is a link into the configurator, so already the first update that brings the patch runs the repaired script.
 
-`tests/web/test_hook.sh` runs RatOS's real scripts in a container, for an update of the version published now (`c61bcef6`) for the switch from RatOS's own v2.1.3 with the commands of `UPGRADE.md`, and for the way back with those of `ROLLBACK.md`:
+`tests/web/test_hook.sh` runs RatOS's real scripts in a container, for an update of the version published first (`c61bcef6`) for the switch from RatOS's own v2.1.3 with the commands of `UPGRADE.md`, and for the way back with those of `ROLLBACK.md`:
 
 | Start | pnpm before | Without patch 0016 | With it |
 |---|---|---|---|
