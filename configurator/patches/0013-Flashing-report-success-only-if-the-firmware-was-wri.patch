@@ -1,0 +1,210 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Mon, 28 Dec 2026 11:57:20 +0200
+Subject: [PATCH] Flashing: report success only if the firmware was written
+
+The scripts called it a success when the device was there five seconds
+after flashing. A board that was not written to comes back as well, with
+its old firmware. The Raspberry Pi was never reported as failed, not even
+when its firmware did not compile.
+
+Look at the result of "make flash" too. dfu-util often ends with an error
+although the firmware is written, because the board leaves DFU mode under
+it. Its line "File downloaded successfully" comes after the last block
+and before that, so an error counts as success if the line is there.
+---
+ configuration/boards/rpi/flash.sh   |  2 ++
+ configuration/scripts/flash-path.sh | 28 ++++++++++++++++++++++++----
+ src/scripts/dfu-flash.sh            | 22 ++++++++++++++++++++--
+ src/scripts/flash-path.sh           | 27 +++++++++++++++++++++++----
+ 4 files changed, 69 insertions(+), 10 deletions(-)
+
+diff --git a/configuration/boards/rpi/flash.sh b/configuration/boards/rpi/flash.sh
+index b0a18633..85c565ed 100755
+--- a/configuration/boards/rpi/flash.sh
++++ b/configuration/boards/rpi/flash.sh
+@@ -3,9 +3,11 @@
+ pushd /home/pi/klipper || exit
+ systemctl stop klipper
+ make flash
++retVal=$?
+ # Reset ownership
+ chown pi:pi -R /home/pi/klipper
+ 
+ systemctl start klipper
+ systemctl restart klipper_mcu
+ popd || exit
++exit $retVal
+diff --git a/configuration/scripts/flash-path.sh b/configuration/scripts/flash-path.sh
+index b5fb263f..c55a387b 100755
+--- a/configuration/scripts/flash-path.sh
++++ b/configuration/scripts/flash-path.sh
+@@ -4,6 +4,20 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "$(realpath -- "${BASH_SOURCE[0]}")" )" &> /d
+ # shellcheck source=./configuration/scripts/ratos-common.sh
+ source "$SCRIPT_DIR"/ratos-common.sh
+ 
++# Success only if the firmware was written. dfu-util prints this line after the
++# last block. It often ends with an error after that, while leaving DFU mode.
++flash_device() {
++	local log res
++	log=$(mktemp)
++	make flash FLASH_DEVICE="$1" | tee "$log"
++	res=${PIPESTATUS[0]}
++	if [ "$res" -ne 0 ] && grep -q "File downloaded successfully" "$log"; then
++		res=0
++	fi
++	rm -f "$log"
++	return "$res"
++}
++
+ MCU=$1
+ if [ "$EUID" -ne 0 ]
+   then echo "ERROR: Please run as root"
+@@ -16,28 +30,34 @@ fi
+ pushd "${KLIPPER_DIR}" || exit
+ service klipper stop
+ dfuDevicesPreFlash=$(lsusb | grep -c "0483:df11")
++flashResult=1
+ if [ -h "$MCU" ]; then
+     echo "Flashing $MCU"
+-    $SUDO make flash FLASH_DEVICE="$MCU"
++    flash_device "$MCU"
++    flashResult=$?
+ fi
+ sleep 5
+ retVal=1
+ if [ -h "$MCU" ]; then
+-	retVal=0
++	retVal=$flashResult
+ else
+ 	dfuDevicesPostFlash=$(lsusb | grep -c "0483:df11")
+ 	if [ "$dfuDevicesPreFlash" -eq 0 ] && [ "$dfuDevicesPostFlash" -eq 1 ]; then
+ 		echo "Seems like flashing failed, but the device is still in DFU mode. Attempting to recover."
+-		make flash FLASH_DEVICE=0483:df11
++		flash_device 0483:df11
++		flashResult=$?
+ 		sleep 5
+ 		if [ -h "$MCU" ]; then
+-			retVal=0
++			retVal=$flashResult
+ 		fi
+ 	fi
+ fi
+ if [ $retVal -eq 0 ]; then
+ 	echo "Flashing successful."
+ else
++	if [ -h "$MCU" ]; then
++		echo "The device is there, but there is no sign that the firmware was written."
++	fi
+ 	echo "Flashing failed."
+ fi
+ chown "${RATOS_USERNAME}:${RATOS_USERGROUP}" -R "${KLIPPER_DIR}"
+diff --git a/src/scripts/dfu-flash.sh b/src/scripts/dfu-flash.sh
+index 7f9756f6..f63cc7e8 100755
+--- a/src/scripts/dfu-flash.sh
++++ b/src/scripts/dfu-flash.sh
+@@ -8,6 +8,20 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+ # shellcheck source=./src/scripts/common.sh
+ source "$SCRIPT_DIR/common.sh"
+ 
++# Success only if the firmware was written. dfu-util prints this line after the
++# last block. It often ends with an error after that, while leaving DFU mode.
++flash_device() {
++	local log res
++	log=$(mktemp)
++	make flash FLASH_DEVICE="$1" | tee "$log"
++	res=${PIPESTATUS[0]}
++	if [ "$res" -ne 0 ] && grep -q "File downloaded successfully" "$log"; then
++		res=0
++	fi
++	rm -f "$log"
++	return "$res"
++}
++
+ MCU=$1
+ if [ "$MCU" == "" ]; then
+ 	echo "ERROR: Please specify a device to flash"
+@@ -16,13 +30,17 @@ fi
+ pushd "${KLIPPER_DIR}" || exit
+ service klipper stop
+ echo "Flashing DFU device"
+-make flash FLASH_DEVICE=0483:df11
++flash_device 0483:df11
++flashResult=$?
+ chown "${RATOS_USERNAME}":"${RATOS_USERGROUP}" -R "${KLIPPER_DIR}"
+ sleep 5
+-if [ -h "$MCU" ]; then
++if [ -h "$MCU" ] && [ "$flashResult" -eq 0 ]; then
+     echo "Flashing Successful!"
+ else
+     echo "Flashing failed :("
++    if [ -h "$MCU" ]; then
++        echo "The device is there, but there is no sign that the firmware was written."
++    fi
+     service klipper start
+     popd || exit
+     exit 1
+diff --git a/src/scripts/flash-path.sh b/src/scripts/flash-path.sh
+index 8d9268c7..171b1991 100755
+--- a/src/scripts/flash-path.sh
++++ b/src/scripts/flash-path.sh
+@@ -8,6 +8,20 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+ # shellcheck source=./src/scripts/common.sh
+ source "$SCRIPT_DIR/common.sh"
+ 
++# Success only if the firmware was written. dfu-util prints this line after the
++# last block. It often ends with an error after that, while leaving DFU mode.
++flash_device() {
++	local log res
++	log=$(mktemp)
++	make flash FLASH_DEVICE="$1" | tee "$log"
++	res=${PIPESTATUS[0]}
++	if [ "$res" -ne 0 ] && grep -q "File downloaded successfully" "$log"; then
++		res=0
++	fi
++	rm -f "$log"
++	return "$res"
++}
++
+ MCU=$1
+ FLASH_PATH=${2:-$MCU}
+ if [ "$MCU" == "" ]; then
+@@ -20,7 +34,8 @@ dfuDevicesPreFlash=$(lsusb | grep -c "0483:df11")
+ 
+ if [ -h "$FLASH_PATH" ]; then
+     echo "Flashing $MCU at $FLASH_PATH"
+-    make flash FLASH_DEVICE="$FLASH_PATH"
++    flash_device "$FLASH_PATH"
++    flashResult=$?
+ else
+   echo "$MCU does not seems to be connected, at least it was not found at $FLASH_PATH"
+   exit 1;
+@@ -30,21 +45,25 @@ sleep 5
+ retVal=1
+ 
+ if [ -h "$MCU" ]; then
+-	retVal=0
++	retVal=$flashResult
+ else
+ 	dfuDevicesPostFlash=$(lsusb | grep -c "0483:df11")
+ 	if [ "$dfuDevicesPreFlash" -eq 0 ] && [ "$dfuDevicesPostFlash" -eq 1 ]; then
+ 		echo "Seems like flashing failed, but the device is still in DFU mode. Attempting to recover."
+-		make flash FLASH_DEVICE=0483:df11
++		flash_device 0483:df11
++		flashResult=$?
+ 		sleep 5
+ 		if [ -h "$MCU" ]; then
+-			retVal=0
++			retVal=$flashResult
+ 		fi
+ 	fi
+ fi
+ if [ $retVal -eq 0 ]; then
+ 	echo "Flashing successful."
+ else
++	if [ -h "$MCU" ]; then
++		echo "The device is there, but there is no sign that the firmware was written."
++	fi
+ 	echo "Flashing failed."
+ fi
+ chown "${RATOS_USERNAME}":"${RATOS_USERGROUP}" -R "${KLIPPER_DIR}"

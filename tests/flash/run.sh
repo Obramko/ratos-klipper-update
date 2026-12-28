@@ -5,6 +5,7 @@
 #   new    Klipper v0.14.0 with our patches, boards start with the old firmware
 #   old    the original stack, for comparison
 #   stock  Klipper v0.14.0 with RatOS's own version check, which must fail
+# BAIL=0 runs the other tests too after one has failed.
 # Needs build/configurator-src (scripts/export-configurator-src.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib.sh"
 mode="${1:-new}"
@@ -24,17 +25,25 @@ if [ "${INSIDE:-}" != 1 ]; then
 		echo 0483 > "$script/tty/$usb/idVendor"
 		echo df11 > "$script/tty/$usb/idProduct"
 	done
-	mkdir -p "$script/src/scripts"
-	GIT_NO_LAZY_FETCH=1 git -C "$UPSTREAM/ratos-configurator" show \
-		"$CONFIGURATOR_SOURCE_COMMIT:src/scripts/check-version.py" > "$script/src/scripts/check-version.py"
+	# The scripts and board files that our patches change, over RatOS's own
+	mounts=()
 	if [ "$mode" = new ]; then
+		git init -q "$script/patched"
+		mapfile -t files < <(sed -nE 's#^\+\+\+ b/((src/scripts|configuration/scripts|configuration/boards)/.*)#\1#p' \
+			"$ROOT"/configurator/patches/*.patch | sort -u)
+		for file in "${files[@]}"; do
+			mkdir -p "$script/patched/$(dirname "$file")"
+			GIT_NO_LAZY_FETCH=1 git -C "$UPSTREAM/ratos-configurator" show "$CONFIGURATOR_SOURCE_COMMIT:$file" > "$script/patched/$file"
+			chmod --reference="$BUILD/configurator-src/$file" "$script/patched/$file"
+			mounts+=(-v "$script/patched/$file:$BUILD/configurator-src/$file:ro")
+		done
 		for patch in "$ROOT"/configurator/patches/*.patch; do
-			! grep -q '^+++ b/src/scripts/check-version.py' "$patch" ||
-				(cd "$script" && git apply --include=src/scripts/check-version.py "$patch")
+			git -C "$script/patched" apply --include='src/scripts/*' --include='configuration/scripts/*' \
+				--include='configuration/boards/*' "$patch"
 		done
 	fi
 	docker run --rm --network none -v "$ROOT:$ROOT:ro" -v "$script/tty:/sys/class/tty:ro" \
-		-v "$script/src:/patched:ro" -e INSIDE=1 ratos-klipper-update-flash \
+		"${mounts[@]}" -e INSIDE=1 ${BAIL:+-e BAIL="$BAIL"} ratos-klipper-update-flash \
 		bash ${TRACE:+-x} "$ROOT/tests/flash/run.sh" "$mode"
 	exit
 fi
@@ -73,7 +82,6 @@ as_pi cp "$ROOT/tests/flash/flash.test.ts" /home/pi/ratos-configurator/src/__tes
 as_pi cp "$ROOT/tests/flash/vitest.config.mts" /home/pi/ratos-configurator/src/flash.config.mts
 as_pi touch /home/pi/ratos-configurator/src/empty.ts
 as_pi rm -f /home/pi/ratos-configurator/src/.env.test
-as_pi cp /patched/scripts/check-version.py /home/pi/ratos-configurator/src/scripts/
 as_pi cp "$BUILD/configurator-src/src/__tests__/fixtures/idex-config.json" /home/pi/printer_data/ratos/last-printer-settings.json
 ln -s "$ROOT/.venv" /home/pi/klippy-env
 for name in hardware lsusb dfu-util service systemctl; do
@@ -87,17 +95,18 @@ as_pi sh -c 'cd /home/pi/klipper/klippy && /home/pi/klippy-env/bin/python -c "im
 for serial in btt-octopus-11 btt-ebb42-12-t0 btt-ebb42-12-t1; do hardware plug "$serial" old; done
 install /opt/firmware-old/out/klipper.elf /usr/local/bin/klipper_mcu
 systemctl restart klipper_mcu
+service klipper start
 
 describe() { git -C "$1" describe --always --tags --long; }
 cd /home/pi/ratos-configurator/src
 status=0
-as_pi env CI=1 STOCK_CHECK="$([ "$mode" = stock ] && echo 1)" \
+as_pi env CI=1 FLASH_MODE="$mode" \
 	START_VERSION="$(describe /opt/firmware-old)" TARGET_VERSION="$(describe /home/pi/klipper)" \
 	USER=pi NODE_ENV=production RATOS_CONFIGURATION_PATH=/home/pi/ratos-configurator/configuration \
 	RATOS_SCRIPT_DIR=/home/pi/ratos-configurator/src/scripts KLIPPER_CONFIG_PATH=/home/pi/printer_data/config \
 	KLIPPER_DIR=/home/pi/klipper KLIPPER_ENV=/home/pi/klippy-env MOONRAKER_DIR=/home/pi/moonraker \
 	LOG_FILE=/home/pi/printer_data/logs/ratos-configurator.log RATOS_DATA_DIR=/home/pi/printer_data/ratos \
-	node node_modules/vitest/vitest.mjs run --config flash.config.mts || status=1
+	node node_modules/vitest/vitest.mjs run --config flash.config.mts ${BAIL:+--bail="$BAIL"} || status=1
 echo "---- What reached the hardware"
 cat /run/hardware.log
 exit $status

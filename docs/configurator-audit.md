@@ -14,7 +14,7 @@ Compared: RatOS's Klipper `2817b348` (v0.12.0-402, "old") and our fork `74a002d5
 | **Read in the code** | The step into the bootloader is done by the firmware that is on the board now, so the first flashing starts exactly as before. USB names and ids are the same in the new firmware, so `/dev/RatOS/…` keeps its names |
 | **Only on the hardware** | Whether the board really restarts into its bootloader, whether `dfu-util` reaches it, and whether the new firmware starts and connects over the real USB |
 
-**A success message is not proof.** RatOS reports success when the device is there five seconds after flashing, even if nothing was written to it. This was the same before the port. After flashing, compare the version of every board.
+**Success messages.** RatOS reports success when the device is there five seconds after flashing, even if nothing was written to it. Patch 0013 changes that: success now needs a sign that the firmware was written. The first flashing after the switch already uses it. Compare the version of every board all the same.
 
 What broke, and what was done:
 
@@ -75,14 +75,34 @@ The stand-in for `dfu-util` checks what a real board would need: the start addre
 | "Flash again" on the hardware page | passes | passes |
 | Board in DFU mode | passes | passes |
 | Flashing breaks off, the board stays in DFU mode, RatOS flashes it again | passes | passes |
-| Nothing was written, the board still runs the old firmware | **reported as success** | **reported as success** |
+| Nothing was written, the board still runs the old firmware | **reported as success** | reported as failed, with patch 0013 |
+| The firmware of the Raspberry Pi does not compile | not run | reported as failed, with patch 0013 |
+| Written, but `dfu-util` ends with an error while the board leaves DFU mode | not run | passes |
+| The board is not there, or Klipper's folder is not | not run | reported as failed, and Klipper runs, with patch 0014 |
 
 | Board | `dfu-util` address | Image old | Image new | Flash |
 |---|---|---|---|---|
 | Octopus v1.1 (STM32F446) | 0x8008000 | 31864 | 39608 | 512 KB |
 | EBB42 v1.2 (STM32G0B1) | 0x8000000 | 30932 | 38480 | 128 KB |
 
-**The Raspberry Pi.** On this printer it still runs firmware from the RatOS image of July 2024. The cause was not found: in the test `ratos flash` does update it, with both versions. The hardware page and the setup wizard leave the Raspberry Pi out, so flashing the boards there never updates it. That would explain it, but it is a guess. `boards/rpi/flash.sh` also hides its errors, so check the version in Mainsail.
+**The Raspberry Pi.** On this printer it still runs firmware from the RatOS image of July 2024. The cause was not found: in the test `ratos flash` does update it, with both versions. The hardware page and the setup wizard leave the Raspberry Pi out, so flashing the boards there never updates it. That would explain it, but it is a guess. `boards/rpi/flash.sh` also hid its errors until patch 0013. Check the version in Mainsail.
+
+### When a flash counts as written (patch 0013)
+
+The device must be back, and one of these must be true:
+
+- `make flash` ended without an error, or
+- `dfu-util` printed `File downloaded successfully`. It does so after the board has accepted the last block and before it leaves DFU mode. Errors that come later do not matter then.
+
+| Device | Tool | Ends with an error although written | Ends without an error although not written |
+|---|---|---|---|
+| Octopus v1.1, EBB42 v1.2 | `dfu-util` 0.9 through `flash_usb.py` | Yes, while leaving DFU mode. Covered by the line above | No: every error before that line ends the program with an error |
+| Raspberry Pi | `flash-linux.sh` | Only if a restart of its own fails after copying. Reported as failed | No, it stops at the first error |
+| Boards with Katapult, RP2040 | `flashtool.py`, `rp2040_flash` | Possible at the restart after writing. Reported as failed | No |
+
+This was read in the source of each tool, `dfu-util` in the version of Debian 11. The real `dfu-util` was not run against a board. `hid-flash` can end without an error although it wrote nothing, if the bootloader is too old. No board of RatOS uses it.
+
+A board that was written but is reported as failed is safe: flash it again, or compare its version.
 
 ### What to watch while flashing
 
@@ -90,7 +110,7 @@ The stand-in for `dfu-util` checks what a real board would need: the start addre
 2. Each board disappears for a few seconds and comes back. With `ls -l /dev/RatOS/` there must be three names afterwards: `btt-octopus-11`, `btt-ebb42-12-t0`, `btt-ebb42-12-t1`.
 3. A line about a failed `dfu-util` followed by "Attempting to recover" is RatOS's second try, not yet a failure.
 4. If a board does not come back, `lsusb | grep 0483:df11` shows whether it waits in DFU mode. Then flash it with the DFU button on the hardware page, one board at a time.
-5. At the end all four versions must be `v0.14.0-7-g…`. Do not go by the success messages.
+5. At the end all four versions must be `v0.14.0-7-g…`. The versions are the proof, not the messages.
 
 ### All boards
 
@@ -361,17 +381,17 @@ What to change in `shapers.ts`: replace `getEiShaper`, `get2HumpEiShaper` and `g
 
 ## RatOS bugs that have nothing to do with the new Klipper
 
-Found on the way, the same with both versions, not fixed. "Run" means it was seen, the rest was read.
+Found on the way, the same with both versions. Not fixed unless a patch is named. "Run" means it was seen, the rest was read.
 
 **Flashing**
 
 | Where | Problem | How known |
 |---|---|---|
-| `src/scripts/flash-path.sh`, `configuration/scripts/flash-path.sh`, `src/scripts/dfu-flash.sh` | Success means that the device is there after five seconds. The result of `make flash` is not looked at | Run |
-| `configuration/boards/rpi/flash.sh` | Always ends without an error, and a failed compilation is not noticed either: `ratos flash` reports the Raspberry Pi as flashed in any case | Read |
+| `src/scripts/flash-path.sh`, `configuration/scripts/flash-path.sh`, `src/scripts/dfu-flash.sh` | Success means that the device is there after five seconds. The result of `make flash` is not looked at. **Fixed by patch 0013** | Run |
+| `configuration/boards/rpi/flash.sh` | Always ends without an error, and a failed compilation is not noticed either: `ratos flash` reports the Raspberry Pi as flashed in any case. **Fixed by patch 0013** | Run |
 | `configuration/boards/mellow-fly-sht-36-v3/firmware.config` | Compiles for an ATmega2560 | Run |
-| `src/scripts/flash-path.sh` | If the device is not there, it exits without starting Klipper again | Read |
-| `src/scripts/flash-path.sh`, `dfu-flash.sh`, `klipper-compile.sh` | `exit` without a code when not run as root, so the caller sees success | Read |
+| `src/scripts/flash-path.sh` | If the device is not there, it exits without starting Klipper again. **Fixed by patch 0014** | Run |
+| `src/scripts/flash-path.sh`, `dfu-flash.sh`, `klipper-compile.sh` | `exit` without a code when not run as root, so the caller sees success. **Fixed by patch 0014** | Run |
 
 **Generated configuration.** All run. Whether the wizard offers each of these combinations was not checked; the generator accepts them.
 

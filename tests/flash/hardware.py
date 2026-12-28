@@ -10,9 +10,13 @@ the serial number that is in the image, as udev would name it. Boards run as
 
 Installed under the names of the tools it replaces: lsusb, dfu-util, service,
 systemctl. "plug <serial> <old|new>" connects a board, "dfu <serial>" puts it in
-DFU mode, "fail" makes the next flashing fail with the board left in DFU mode,
-"refuse" with the board left running, "installed <serial>" prints which firmware
-a board has, "version <file>" the version of a firmware file.
+DFU mode, "installed <serial>" prints which firmware a board has, "version
+<file>" the version of a firmware file, "klipper" whether Klipper runs.
+
+What the next flashing of a board does: "fail <serial>" breaks off and leaves
+the board in DFU mode, "refuse <serial>" writes nothing and the board runs its
+old firmware, "leave-error <serial>" writes the firmware, but dfu-util ends with
+an error while the board leaves DFU mode, as real boards often make it do.
 """
 import json
 import os
@@ -27,6 +31,8 @@ from pathlib import Path
 
 BOARDS = Path("/run/boards")
 LOG = Path("/run/hardware.log")
+PLANS = ("fail", "refuse", "leave-error")
+KLIPPER = Path("/run/klipper-state")
 FIRMWARE = "/opt/firmware-%s/out/klipper.elf"
 
 
@@ -124,10 +130,6 @@ def dfu_util(args):
     if not address <= image["reset"] < address + image["size"]:
         log("  REFUSED: image is not linked for 0x%x" % address)
         return 74
-    if os.path.exists("/run/refuse"):
-        os.unlink("/run/refuse")
-        log("  REFUSED on purpose, board keeps running")
-        return 74
     if "-p" in args:
         # Boards on USB: tests/flash/run.sh names the port after the terminal
         port = args[args.index("-p") + 1]
@@ -139,9 +141,13 @@ def dfu_util(args):
     if len(found) != 1:
         log("  REFUSED: %d boards there" % len(found))
         return 74
+    plan = next((p for p in PLANS if planned(p, image["serial"])), None)
     unplug(found[0])
-    if os.path.exists("/run/fail-flash"):
-        os.unlink("/run/fail-flash")
+    if plan == "refuse":
+        plug(found[0]["serial"], found[0]["version"])
+        log("  REFUSED on purpose, the board runs its old firmware")
+        return 74
+    if plan == "fail":
         save(found[0]["serial"], pid=0, version="?", dfu=True)
         log("  FAILED on purpose, board stays in DFU mode")
         return 74
@@ -149,12 +155,27 @@ def dfu_util(args):
     time.sleep(1)
     plug(image["serial"], "new" if image["version"].startswith("v0.14")
          else "old")
+    # dfu-util 0.9 prints this after the last block, before leaving DFU mode
     print("File downloaded successfully")
+    if plan == "leave-error":
+        log("  written, but an ERROR on purpose while leaving DFU mode")
+        print("dfu-util: Error during download get_status", file=sys.stderr)
+        return 74
     return 0
+
+
+def planned(plan, serial):
+    path = Path("/run/plan-%s-%s" % (plan, serial))
+    if not path.exists():
+        return False
+    path.unlink()
+    return True
 
 
 def service(args):
     log(os.path.basename(sys.argv[0]), *args)
+    if "klipper" in args:
+        KLIPPER.write_text("stopped" if "stop" in args else "running")
     if "klipper_mcu" in args and "restart" in args:
         subprocess.run(["pkill", "-f", "/usr/local/bin/klipper_mcu"])
         start(["/usr/local/bin/klipper_mcu"], "/tmp/klipper_host_mcu", "root")
@@ -177,12 +198,12 @@ def main():
         enter_dfu(args[1])
     elif args[0] == "version":
         print(read_dictionary(Path(args[1]).read_bytes())["version"])
-    elif args[0] == "refuse":
-        Path("/run/refuse").touch()
+    elif args[0] in PLANS:
+        Path("/run/plan-%s-%s" % (args[0], args[1])).touch()
+    elif args[0] == "klipper":
+        print(KLIPPER.read_text())
     elif args[0] == "installed":
         print(json.loads((BOARDS / args[1]).read_text())["version"])
-    elif args[0] == "fail":
-        Path("/run/fail-flash").touch()
 
 
 main()
