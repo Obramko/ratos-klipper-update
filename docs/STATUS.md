@@ -9,9 +9,10 @@ Updated 2026-12-28. This page says what is going on and what waits for a decisio
 | Port to Klipper v0.14.0 | Checked offline, both forks pushed, not on the printer. **One gap found on 2026-12-28:** the configurator's board version check fails on the new Klipper, see below | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
 | RatOS bug 1, crash at startup | Fixed on a branch. Has to go into the port and upstream | Session `bug1-fluidd` | [Text](upstream-prs/1-ratos-status-before-connect.md) |
 | Moonraker login | Accepted: browser, server, and a login for the configurator's own API | Session `moonraker-auth` | [moonraker-auth.md](moonraker-auth.md) |
-| Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Not started | [fluidd-fork.md](fluidd-fork.md) |
-| Flashing boards from the configurator with the new Klipper | To be verified, one failure known | Not started | Below |
-| README in English and Ukrainian | Accepted | Not started | Below |
+| Fluidd fork | Accepted: the useful RatOS changes on top of the newest vanilla release | Session `fluidd-fork` | [fluidd-fork.md](fluidd-fork.md) |
+| Everything else in the configurator that depends on the old Klipper, and flashing boards | Being checked, one failure known | Session `configurator-klipper` | Below |
+| One build and one upgrade with everything, guides and test plan | Waits for the four sessions above | Not started | |
+| README in English and Ukrainian | Accepted, waits for the final upgrade steps | Not started | Below |
 | Hardware tests | After the upgrade | Owner | [TESTPLAN.md](../TESTPLAN.md) |
 | Phase correction | After the whole test plan | Owner | [UPGRADE.md](../UPGRADE.md) |
 | Switching between Klipper and Kalico | Idea for a late stage, perhaps through the `ratos` command | Not started | |
