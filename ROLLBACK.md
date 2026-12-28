@@ -43,7 +43,7 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Rat-OS/R
 ```
 
 ```bash
-cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 ```
 
 ```bash
@@ -58,6 +58,12 @@ Wait until the configurator loads in the browser.
 
 ```bash
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
+```
+
+Both of these files must be there and point into `~/ratos-configurator`. If one is missing, open the configurator in the browser and run the script again:
+
+```bash
+ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
 ```
 
 ```bash

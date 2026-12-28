@@ -22,16 +22,6 @@ git -C ~/ratos-configurator rev-parse HEAD && git -C ~/ratos-configurator branch
 
 Expected: `20e582a9ff84c31bafd2f1db2f1b9921be7e6f57`, `v2.1.x-deployment-2`, and no files. **With another commit, stop:** RatOS has been updated since this port was made, and the port has to be rebuilt for the new version first (see [the end of this page](#later-updates)).
 
-```bash
-pnpm --version
-```
-
-Expected: 9 or 10. pnpm 11 and later cannot install the configurator's packages. If you have one of those:
-
-```bash
-sudo npm install -g pnpm@9
-```
-
 ## 2. Back up
 
 The most reliable way back is an image of the SD card. Make one if you can. In any case:
@@ -63,10 +53,10 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/
 ```
 
 ```bash
-cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 ```
 
-The configurator needs one new package for the Moonraker login. Without this line its pages answer with error 500.
+The configurator needs one new package for the Moonraker login. pnpm 11 and later cannot install its packages, and RatOS's updates may have installed such a version, so this line puts version 9 back first.
 
 ```bash
 sudo systemctl restart ratos-configurator
@@ -78,7 +68,13 @@ Open the configurator in the browser and wait until it loads. If Moonraker has `
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
 ```
 
-This is RatOS's own update script. It moves `~/klipper` to the fork and links the modules. The last line must say that the update completed successfully. Then check:
+This is RatOS's own update script. It moves `~/klipper` to the fork and links the modules. The last line must say that the update completed successfully. It says so even if the modules were not linked, so check that both of these files are there and point into `~/ratos-configurator`:
+
+```bash
+ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
+```
+
+If one is missing, open the configurator in the browser and run the script again. Then check Klipper's version:
 
 ```bash
 git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD

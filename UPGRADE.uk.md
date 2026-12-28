@@ -22,16 +22,6 @@ git -C ~/ratos-configurator rev-parse HEAD && git -C ~/ratos-configurator branch
 
 Має бути `20e582a9ff84c31bafd2f1db2f1b9921be7e6f57`, `v2.1.x-deployment-2` і жодного файлу. **Якщо коміт інший, зупинись:** RatOS оновився після того, як зробили цей порт, і порт спершу треба перезібрати під нову версію (див. [кінець сторінки](#подальші-оновлення)).
 
-```bash
-pnpm --version
-```
-
-Має бути 9 або 10. pnpm 11 і новіші не можуть встановити пакети конфігуратора. Якщо в тебе така версія:
-
-```bash
-sudo npm install -g pnpm@9
-```
-
 ## 2. Зроби резервну копію
 
 Найнадійніший шлях назад — образ SD-карти. Зроби його, якщо можеш. А це зроби в будь-якому разі:
@@ -63,10 +53,10 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Obramko/
 ```
 
 ```bash
-cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 ```
 
-Для входу через Moonraker конфігуратору потрібен один новий пакет. Без цього рядка його сторінки відповідають помилкою 500.
+Для входу через Moonraker конфігуратору потрібен один новий пакет. pnpm 11 і новіші не можуть встановити його пакети, а оновлення RatOS могли поставити саме таку версію, тож команда спершу повертає версію 9.
 
 ```bash
 sudo systemctl restart ratos-configurator
@@ -78,7 +68,13 @@ sudo systemctl restart ratos-configurator
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
 ```
 
-Це власний скрипт оновлення RatOS. Він переводить `~/klipper` на форк і підключає модулі. Останній рядок має повідомити, що оновлення завершилося успішно. Після цього перевір:
+Це власний скрипт оновлення RatOS. Він переводить `~/klipper` на форк і підключає модулі. Останній рядок має повідомити, що оновлення завершилося успішно. Він пише це, навіть якщо модулі не підключилися, тож перевір, що обидва ці файли є і вказують у `~/ratos-configurator`:
+
+```bash
+ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
+```
+
+Якщо якогось немає, відкрий конфігуратор у браузері й запусти скрипт ще раз. Потім перевір версію Klipper:
 
 ```bash
 git -C ~/klipper describe --tags --long && git -C ~/klipper rev-parse HEAD

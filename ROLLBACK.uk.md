@@ -43,7 +43,7 @@ cd ~/ratos-configurator && git remote set-url origin https://github.com/Rat-OS/R
 ```
 
 ```bash
-cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 ```
 
 ```bash
@@ -58,6 +58,12 @@ sudo systemctl restart ratos-configurator
 
 ```bash
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
+```
+
+Обидва ці файли мають бути на місці й вказувати в `~/ratos-configurator`. Якщо якогось немає, відкрий конфігуратор у браузері й запусти скрипт ще раз:
+
+```bash
+ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
 ```
 
 ```bash
