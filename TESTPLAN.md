@@ -27,6 +27,14 @@ QUERY_ENDSTOPS
 
 All must be `open`. Only `stepper_z`, which is Beacon, may read `TRIGGERED` when the bed is close to the nozzle. Hold each X and Y endstop by hand and repeat: only that one becomes `TRIGGERED`. Left carriage: `stepper_x`. Right carriage: `dual_carriage`. Klipper v0.14.0 prints `stepper_x` where the old version printed `x`; nothing in RatOS reads these names.
 
+7. The nozzle sensor of VAOC has its own command. Nothing moves:
+
+```gcode
+Z_OFFSET_QUERY_PROBE
+```
+
+It must answer `probe: open`. Hold the sensor next to the camera down and repeat: `probe: TRIGGERED`.
+
 **Stop if** an endstop does not react or the wrong one does. Homing would then run into the frame.
 
 ## 2. Every motor turns, one at a time
