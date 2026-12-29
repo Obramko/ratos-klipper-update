@@ -9,7 +9,7 @@
 RatOS 2.1.x is tied to a Klipper from December 2024. This project moves it to **Klipper v0.14.0** and keeps what makes RatOS worth using: the configurator, the macros, IDEX tool changes, copy and mirror mode, and VAOC.
 
 > [!WARNING]
-> **One printer runs this, since 29 December 2026.** On my V-Core 4 500 IDEX homing, carriage limits, copy and mirror moves, the bed mesh and a small print with each toolhead went through. Prints with tool changes, in copy and in mirror mode have not been finished yet, and one print start stopped with an error whose cause is not known ([results](docs/STATUS.md)). A mistake in IDEX homing can drive two toolheads into each other, so read [what is not verified](RISKS.md) first and follow the [test plan](TESTPLAN.md) step by step.
+> **One printer runs this, since 29 December 2026.** On my V-Core 4 500 IDEX homing, carriage limits, copy and mirror moves, the bed mesh and a small print with each toolhead went through. Prints with tool changes, in copy and in mirror mode have not been finished yet, and two print starts stopped with an error whose cause is not known ([results](docs/STATUS.md)). A mistake in IDEX homing can drive two toolheads into each other, so read [what is not verified](RISKS.md) first and follow the [test plan](TESTPLAN.md) step by step.
 
 ## 🎯 Why
 
