@@ -2,7 +2,7 @@
 
 Most checks were made offline: in Klipper's batch mode, which computes every step but has no motors, no endstops and no real probe, and in containers for the update scripts. What that leaves open is listed here.
 
-Since 29 December 2026 one printer, a V-Core 4 500 IDEX, goes through the [test plan](TESTPLAN.md). It has passed tests 1 to 10, except that the Z offset in test 9 was not measured, and in test 11 it has printed one small cube with each toolhead and started a COPY print, which was cancelled on purpose while it was printing well. The results are in [docs/STATUS.md](docs/STATUS.md). One printer proves little for others, so the table stays complete.
+Since 29 December 2026 one printer, a V-Core 4 500 IDEX, goes through the [test plan](TESTPLAN.md). It has passed tests 1 to 10, except that the Z offset in test 9 was not measured, and in test 11 it has printed one small cube with each toolhead and started a COPY print, which was cancelled on purpose while it was printing well. A MIRROR print was skipped: only the moves of test 5 have checked that mode. The results are in [docs/STATUS.md](docs/STATUS.md). One printer proves little for others, so the table stays complete.
 
 **Seen twice in one day, cause unknown:** a print start stopped with `Communication timeout during homing` while the nozzle was touching the bed. The bed stopped and Klipper reported the error, as it should. The owner has seen the same error on the old Klipper too, but less often. Beacon's `trsync_timeout: 0.05` in `[beacon]` makes the start more tolerant of delays; whether it helps on the printer is not known yet. If a board really is lost during contact, the bed moves a little longer before it stops.
 
