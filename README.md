@@ -85,12 +85,12 @@ Every change is listed here. When one is merged upstream, its state changes and 
 | Beacon true zero and mesh | 🔧 part of the port | patches 0005–0006 |
 | Resonance tests and belt graphs | 🔧 part of the port | patches 0007, 0009 |
 | Updates follow these forks | 🔧 part of the port | patch 0008 |
-| 🐛 Klipper crashes at startup with Fluidd open | ⚪ not offered yet; being prepared | [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152) · PR: soon |
+| 🐛 Klipper crashes at startup with Fluidd open | 🟡 offered: issue open | [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152#issuecomment-8189392565) |
 | 🔑 Moonraker login for VAOC, Realtime Analysis and the configurator's server | ⚪ not offered yet; being prepared | [text](docs/upstream-prs/login-1.md) |
 | 🔑 The configurator's own API asks for that login too, if Moonraker does | ⚪ not offered yet; an improvement for printers with logins | [text](docs/upstream-prs/login-2.md) |
 | ⚡ Board version check with the new Klipper | 🔧 part of the port | patch 0011 |
 | ⚡ Firmware for toolboards with an STM32F042 still fits | 🔧 part of the port | patch 0012 |
-| 🐛 A failed flash is reported as successful | ⚪ not offered yet; being prepared | [text](docs/upstream-prs/flash-1-false-success.md) |
+| 🐛 A failed flash is reported as successful | 🟡 offered: issue open | [issue 161](https://github.com/Rat-OS/RatOS-configurator/issues/161) |
 | 🐛 Klipper stays stopped when the board is not found | ⚪ not offered yet; being prepared | [text](docs/upstream-prs/flash-2-klipper-stopped.md) |
 | 🐛 Loading and unloading filament run in copy and mirror mode | ⚪ not offered yet; being prepared | [text](docs/upstream-prs/filament-copy-mode.md) |
 | 🐛 The configurator does not start after an update on a 64-bit system, because of pnpm 12 | ⚪ only for these forks | [details](docs/web-build.md#the-pnpm-problem) |

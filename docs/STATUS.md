@@ -4,7 +4,7 @@ Updated 2026-12-29. This page says what is going on and what waits for a decisio
 
 ## Plan for 2026-12-30
 
-1. Report the bugs to RatOS as issues: the comment for issue 152, then the failed flash that is reported as successful. The texts get the results from the printer first; the owner submits them. Pull requests wait.
+1. ~~Report the bugs to RatOS as issues.~~ Done on 2026-12-29: [comment on issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152#issuecomment-8189392565), [issue 161](https://github.com/Rat-OS/RatOS-configurator/issues/161). Pull requests wait.
 2. Reply to the RatOS developers.
 3. Test 12, then phase correction.
 
@@ -13,11 +13,11 @@ Updated 2026-12-29. This page says what is going on and what waits for a decisio
 | Topic | State | Who | Where |
 |---|---|---|---|
 | Port to Klipper v0.14.0 | Published on 2026-12-28. Runs on the owner's printer since 2026-12-29, tests in progress | Coordinator | [UPGRADE.md](../UPGRADE.md), [RISKS.md](../RISKS.md) |
-| RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. The comment for issue 152 is filled in for the owner to submit. The pull request waits until RatOS wants one | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
+| RatOS bug 1, crash at startup | In the port as patch 0010, whole test suite passed. [Commented on issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152#issuecomment-8189392565) on 2026-12-29. The owner has seen the crash with vanilla Fluidd only, not with RatOS's fork of it or with Mainsail. The pull request waits until RatOS wants one | Coordinator | [Comment](upstream-prs/1-comment-issue-152.md), [pull request](upstream-prs/1-ratos-status-before-connect.md) |
 | Moonraker login | Published with the joint build. On the printer since 2026-12-29, the VAOC page works with it | Coordinator | [moonraker-auth.md](moonraker-auth.md) |
 | Fluidd fork | Published: [Obramko/fluidd](https://github.com/Obramko/fluidd), release `v1.39.0-ratos.1`. On the printer since 2026-12-29 | Coordinator | [fluidd-port.md](fluidd-port.md) |
 | Everything else in the configurator that depends on the old Klipper, and flashing boards | Done: two fixes (patches 0011 and 0012), flashing works on simulated boards, the whole test suite passed | Coordinator | [configurator-audit.md](configurator-audit.md) |
-| RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | Fixed as patches 0013 and 0014, tested with simulated boards. The issue about the first is filled in for the owner to submit, with a way to reproduce it that writes nothing to a board; the earlier way, a fake `dfu-util`, would not work on a real board, which stays in DFU mode. The second waits | Coordinator | [Issue](upstream-prs/flash-issue.md), [text 1](upstream-prs/flash-1-false-success.md), [text 2](upstream-prs/flash-2-klipper-stopped.md) |
+| RatOS reports a failed flash as successful, and leaves Klipper stopped when the board is not found | Fixed as patches 0013 and 0014, tested with simulated boards. The first is reported as [issue 161](https://github.com/Rat-OS/RatOS-configurator/issues/161) since 2026-12-29, with a way to reproduce it that writes nothing to a board; the earlier way, a fake `dfu-util`, would not work on a real board, which stays in DFU mode. The second waits | Coordinator | [Issue text](upstream-prs/flash-issue.md), [text 1](upstream-prs/flash-1-false-success.md), [text 2](upstream-prs/flash-2-klipper-stopped.md) |
 | RatOS's filament macros accept copy and mirror mode | Fixed for loading and unloading as patch 0015, text for RatOS waits for the printer. `COLD_PULL` stays as RatOS has it, on purpose (owner, 2026-12-28) | Coordinator | [Text](upstream-prs/filament-copy-mode.md) |
 | `ratos frontend` with a choice of Fluidd: ours, vanilla or RatOS's fork | Published with the joint build, only in our fork. Works with the real releases, in a container. It prints output of `wget` and `nginx`, and its advice to reload the page twice is wrong. Fixed in `57a534fe`, which is not in the published build `a3ea9e31` but comes with the next one | Coordinator | [cli-fluidd.md](cli-fluidd.md) |
 | Our own build of the configurator's web app, with the shaper formulas of the new Klipper | Published. Patch 0016 keeps pnpm at version 9; without it RatOS's updates stop the web app on 64-bit systems. The owner's printer is 32-bit and not affected. Not offered to RatOS (owner, 2026-12-28) | Coordinator | [web-build.md](web-build.md) |
@@ -40,7 +40,7 @@ The web app has its own copy of Klipper's shaper formulas, and Klipper changed t
 
 Branch `fix/ratos-status-before-connect`, commit 22804712, on top of `v2.1.x-development` (9a820c03) without port changes. It is only in the local clone, worktree `upstream/bugs/1`. The tests in `tests/ratos_bugs` need the worktrees `upstream/bugs/1` to `5` and the stacks `build/bug1` to `5`, so `tests/run_all.sh` does not run them.
 
-It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. So: a comment there, then the pull request. The owner submits both, after the fork has run on the printer. Before that, both texts get what was seen there.
+It is already reported upstream as [issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152), open, with the same traceback. Its author offered to close it because the crash stopped appearing. So: a comment there (posted on 2026-12-29), then the pull request, if RatOS wants one.
 
 ## Moonraker login
 

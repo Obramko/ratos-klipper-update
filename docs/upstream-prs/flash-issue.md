@@ -1,6 +1,6 @@
 # A failed flash is reported as successful
 
-> Bug report for RatOS, one section per field of the form. The fix is in [flash-1-false-success.md](flash-1-false-success.md), its pull request comes later.
+> Posted on 2026-12-29 as [issue 161](https://github.com/Rat-OS/RatOS-configurator/issues/161). The fix is in [flash-1-false-success.md](flash-1-false-success.md), its pull request comes later.
 
 ## What happened
 
