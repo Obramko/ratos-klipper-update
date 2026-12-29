@@ -17,7 +17,7 @@ The second attempt through DFU mode works as before. If the board is back but th
     The device is there, but there is no sign that the firmware was written.
     Flashing failed.
 
-**How to reproduce:** make `dfu-util` fail before it writes, for example by putting a script named `dfu-util` that only does `exit 74` first in the path of `sudo`, then flash a connected board on the hardware page. It reports success. This way of reproducing it was not tried on a printer.
+**How to reproduce:** see the issue, [text](flash-issue.md).
 
 **Testing:** the configurator's own server code (`flashAllConnected`, `flashViaPath`, `dfuFlash`) and the real scripts were run in a Debian 11 container with a simulated Octopus v1.1, two EBB42 v1.2 and the Raspberry Pi. `dfu-util`, `lsusb` and the services were replaced by stand-ins.
 
@@ -32,4 +32,4 @@ The second attempt through DFU mode works as before. If the board is back but th
 
 **Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
-**Use of AI:** I used Claude Code to find the cause, write the fix and draft this text. The bug was reproduced and the fix checked with simulated boards, as described above. On my printer: not tested.
+**Use of AI:** I used Claude Code to find the cause, write the fix and draft this text. The bug was reproduced and the fix checked with simulated boards, as described above. On my printer an Octopus v1.1, two EBB42 v1.2 and the Raspberry Pi were flashed with it and reported as successful, and Klipper shows the new version on each of them. The failing case was not tried there.

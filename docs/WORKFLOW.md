@@ -1,6 +1,6 @@
 # Workflow for changes and upstream contributions
 
-Agreed with the owner on 2026-12-28.
+Agreed with the owner on 2026-12-28. Since 2026-12-29: issues only. Pull requests wait until RatOS has a contribution policy or asks for one.
 
 ## Rules
 
