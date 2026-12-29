@@ -4,12 +4,12 @@
 
 ![Klipper v0.14.0](https://img.shields.io/badge/Klipper-v0.14.0-blue)
 ![RatOS 2.1.3](https://img.shields.io/badge/RatOS-2.1.3-orange)
-![Tested offline only](https://img.shields.io/badge/tested-offline_only-red)
+![Tests on one printer in progress](https://img.shields.io/badge/tests-one_printer%2C_in_progress-orange)
 
 RatOS 2.1.x is tied to a Klipper from December 2024. This project moves it to **Klipper v0.14.0** and keeps what makes RatOS worth using: the configurator, the macros, IDEX tool changes, copy and mirror mode, and VAOC.
 
 > [!WARNING]
-> **No printer has run this yet.** Everything was checked offline, on simulated machines. A mistake in IDEX homing can drive two toolheads into each other, so read [what is not verified](RISKS.md) first and follow the [test plan](TESTPLAN.md) step by step.
+> **One printer runs this, since 29 December 2026.** On my V-Core 4 500 IDEX homing, carriage limits, copy and mirror moves, the bed mesh and the first small print went through. Prints with the right toolhead, with tool changes, in copy and in mirror mode have not been tried yet, and one print start stopped with an error whose cause is not known ([results](docs/STATUS.md)). A mistake in IDEX homing can drive two toolheads into each other, so read [what is not verified](RISKS.md) first and follow the [test plan](TESTPLAN.md) step by step.
 
 ## 🎯 Why
 
@@ -23,7 +23,7 @@ The last straw was a plugin, [klipper-phase-correction](https://github.com/tetsu
 |---|---|---|
 | Klipper | v0.12.0-402 | v0.14.0 |
 | RatOS macros and your `printer.cfg` | ✅ | ✅ unchanged |
-| IDEX: tool changes, copy, mirror | ✅ | ✅ same motion in the offline comparison |
+| IDEX: tool changes, copy, mirror | ✅ | ✅ same motion in the offline comparison; prints that use both toolheads not tried yet |
 | VAOC and Realtime Analysis with a Moonraker login | ❌ | ✅ uses your login from Fluidd |
 | Fluidd | RatOS fork from September 2024 | ✅ the RatOS features on Fluidd 1.39.0 |
 | Choose the web interface with `ratos frontend` | Mainsail or RatOS's Fluidd | ✅ our Fluidd, vanilla, RatOS's or Mainsail |
@@ -49,9 +49,9 @@ You don't have to build anything. The forks are public, and the printer installs
 
 | Fork | Branch | State |
 |---|---|---|
-| [Obramko/klipper](https://github.com/Obramko/klipper/tree/ratos-mainline/v2.1.x) | `ratos-mainline/v2.1.x` | 📦 published, not tested on a printer |
-| [Obramko/RatOS-configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) | `v2.1.x-mainline-deployment` | 📦 published, not tested on a printer |
-| [Obramko/fluidd](https://github.com/Obramko/fluidd) | `ratos/v1.39.0` | 📦 published, not tested on a printer |
+| [Obramko/klipper](https://github.com/Obramko/klipper/tree/ratos-mainline/v2.1.x) | `ratos-mainline/v2.1.x` | 📦 published, runs on one printer, tests in progress |
+| [Obramko/RatOS-configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) | `v2.1.x-mainline-deployment` | 📦 published, runs on one printer, tests in progress |
+| [Obramko/fluidd](https://github.com/Obramko/fluidd) | `ratos/v1.39.0` | 📦 published, runs on one printer, tests in progress |
 
 The scripts in this repository build all of them, so you can check that a fork contains exactly what is described here.
 
@@ -118,7 +118,7 @@ Every change is listed here. When one is merged upstream, its state changes and 
 - Rat Rig's whole commissioning guide is played through, from the first jog to the first print.
 - Firmware is compiled with the compiler that RatOS uses: 48 of RatOS's 49 boards build, and the last one does not build with the old Klipper either. The configurator's own code flashed simulated boards with it.
 - The web app was built from source, compared with RatOS's own build, and started in a container like the printer.
-- Not checked: anything that needs a real motor, endstop or probe. The full list is in [RISKS.md](RISKS.md).
+- What needs a real motor, endstop or probe is being tested on my printer now. The full list is in [RISKS.md](RISKS.md), the results so far in [docs/STATUS.md](docs/STATUS.md).
 
 ## 🤖 About AI
 
