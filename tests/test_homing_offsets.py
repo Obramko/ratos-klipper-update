@@ -90,6 +90,25 @@ class HomingOffsetsTest(unittest.TestCase):
             for value, wanted in zip(read.groups(), (x, 130)):
                 self.assertAlmostEqual(float(value), wanted, delta=.0125)
 
+    def test_overrun_after_the_switch_is_taken_back(self):
+        # Each toolboard reads the switch of its carriage, but the motors are
+        # on the control board and stop a few milliseconds later.
+        lines = steps("G28 X", "G28 Y", "G90", "G1 X200 F6000",
+                      "SET_DUAL_CARRIAGE CARRIAGE=1", "G1 X350")
+        travel = []
+        for seconds in ("0", "0.025"):
+            call = "overrun " + seconds
+            old, new, found = both(OWNER, [{"name": call, "call": call}]
+                                   + lines)
+            self.assertEqual(found, [])
+            self.assertEqual([s["error"] for s in new], [None] * len(new))
+            self.assertEqual(new[-1]["position"][:2], [350., 250.])
+            travel.append([new[-1]["steppers"][name]["mcu"] for name in
+                           ("stepper_x", "dual_carriage", "stepper_y")])
+        # The motors really did go further
+        for exact, overrun in zip(*travel):
+            self.assertGreater(abs(exact - overrun), 50)
+
     def test_motor_off_resets_offsets_without_error(self):
         old, new, found = both(OWNER, with_offsets(
             steps("G28", "SET_NAMED_OFFSET NAME=toolhead_alignment X=1 Y=2"

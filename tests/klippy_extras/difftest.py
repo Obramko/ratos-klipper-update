@@ -505,10 +505,32 @@ class DiffTest:
             self.beacon.obstacle = None if value == 'off' else float(value)
         elif name.startswith('switch '):
             self.beacon.switch = [float(v) for v in name.split()[1:]]
+        elif name.startswith('overrun '):
+            self._overrun(float(name.split()[1]))
         elif name.startswith('expansion '):
             self.beacon.expansion = float(name.split()[1])
         else:
             raise self.printer.command_error("unknown call %s" % (name,))
+
+    def _overrun(self, seconds):
+        # Let switches trigger this long before the motors stop. On a printer
+        # that happens when switch and motor are on different boards.
+        endstop = importlib.import_module('mcu').MCU_endstop
+        if not hasattr(endstop, 'orig_home_wait'):
+            endstop.orig_home_wait = endstop.home_wait
+        toolhead = self.printer.lookup_object('toolhead')
+
+        def home_wait(self, end):
+            if not self.orig_home_wait(end):
+                return 0.
+            toolhead.flush_step_generation()
+            stop = {s: s.get_past_mcu_position(end)
+                    for s in self.get_steppers()}
+            while all(s.get_past_mcu_position(end) == pos
+                      for s, pos in stop.items()):
+                end -= .0005
+            return end - seconds
+        endstop.home_wait = home_wait if seconds else endstop.orig_home_wait
 
 
 def load_config(config):
