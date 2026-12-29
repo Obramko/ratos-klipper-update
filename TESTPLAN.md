@@ -1,45 +1,71 @@
-# Hardware test plan
+# 🧪 Hardware test plan
 
 **English** · [Українська](TESTPLAN.uk.md)
 
-One printer has gone through these tests as far as the two cubes in test 11, see [the results](docs/STATUS.md). Yours is a different machine. The tests go from safest to riskiest. **Do them in order, and do not continue after a test that fails.** Do [UPGRADE.md](UPGRADE.md) first, up to and including flashing.
+Do these tests after [UPGRADE.md](UPGRADE.md), from the safest to the riskiest.
 
-**How to stop:** stand next to the printer with a hand on the power switch. Cutting power always works. `M112` and the emergency stop button in Mainsail only work while the software does. After an emergency stop, move the carriages apart by hand before you power on again, then `FIRMWARE_RESTART`.
+> [!CAUTION]
+> **Do them in order, and stop at the first one that fails.** Stand next to the printer with a hand on the power switch: a mistake here can drive two toolheads into each other or the nozzle into the bed.
 
-**If a test fails:** save `~/printer_data/logs/klippy.log` before restarting, note the step number, and either stop there or go to [ROLLBACK.md](ROLLBACK.md).
+| Test | What moves |
+|---|---|
+| 1. [The software starts](#1-the-software-starts-nothing-moves) | Nothing |
+| 2. [Every motor turns](#2-every-motor-turns-one-at-a-time) | One motor at a time, 1 mm |
+| 3. [X and Y homing](#3-x-and-y-homing-at-reduced-current-and-speed) | Carriages and gantry, slowly |
+| 4. [Carriage limits](#4-single-carriages-and-their-limits) | ⚠️ One carriage towards the other |
+| 5. [COPY and MIRROR](#5-copy-and-mirror) | ⚠️ Both carriages |
+| 6. [Z homing](#6-z-homing) | ⚠️ The bed towards the nozzle |
+| 7. [Bed mesh](#7-bed-mesh) | The toolhead above the bed |
+| 8. [RatOS macros](#8-ratos-macros) | ⚠️ Tool changes, at the end at full speed |
+| 9. [VAOC](#9-vaoc) | ⚠️ The nozzle onto its switch |
+| 10. [Heaters and extruders](#10-heaters-and-extruders) | Extruders |
+| 11. [First prints](#11-first-prints) | Everything |
+| 12. [After all of this has passed](#12-after-all-of-this-has-passed) | Everything |
 
-The numbers are for the owner's printer: 500 mm bed, `safe_distance: 55`, left carriage from -59.6, right carriage up to 558.4. Every command block below was run offline on the ported software with this printer's config (`tests/test_testplan.py`), so a command that is refused where the plan does not expect it is a finding.
+🎯 what the test checks · ✅ what must happen · 🛑 when to stop or cut the power
 
-Before you start: clean the nozzles, take anything loose off the bed, leave the heaters off. Enter the commands in the Mainsail console, one line at a time.
+**How to stop.** Cutting the power always works. `M112` and the emergency stop button in Mainsail only work while the software does. Afterwards move the carriages apart by hand before you power on again, then `FIRMWARE_RESTART`.
+
+**If a test fails,** save `~/printer_data/logs/klippy.log` before restarting and write down the test number. Then stop there or go to [ROLLBACK.md](ROLLBACK.md).
+
+**The numbers** are for my printer: 500 mm bed, `safe_distance: 55`, left carriage from -59.6, right carriage up to 558.4. Every command block was run offline with its config, so a command that is refused where the plan doesn't say so is a finding. My own results are in [docs/STATUS.md](docs/STATUS.md).
+
+**Before you start:** clean the nozzles, clear the bed, leave the heaters off. Enter the commands in the Mainsail console, one line at a time.
 
 ## 1. The software starts, nothing moves
 
-1. Mainsail shows Klipper as ready, without errors.
-2. In *Machine*, all MCUs (`mcu`, `toolboard_t0`, `toolboard_t1`, `rpi`) show the same new version as the host. An older one was not flashed. `ratos flash` must have reported 4/4.
-3. The hardware page of the RatOS configurator shows the version of each board and no "unresponsive". The page stops and starts Klipper for this, so never open it while printing.
-4. Temperatures of both hotends and the bed are plausible. Fans react.
-5. `grep "json encoding error" ~/printer_data/logs/klippy.log` over SSH prints nothing.
+🎯 The boards answer and every endstop is the right one.
+
+1. ✅ Mainsail shows Klipper as ready, without errors.
+2. ✅ In *Machine*, `mcu`, `toolboard_t0`, `toolboard_t1` and `rpi` show the same new version as the host. An older one was not flashed.
+3. ✅ The hardware page of the configurator shows the version of each board and no "unresponsive". It stops and starts Klipper for this, so never open it while printing.
+4. ✅ Temperatures of both hotends and the bed are plausible, and the fans react.
+5. ✅ `grep "json encoding error" ~/printer_data/logs/klippy.log` over SSH prints nothing.
 6. Endstops:
 
 ```gcode
 QUERY_ENDSTOPS
 ```
 
-All must be `open`. Only `stepper_z`, which is Beacon, may read `TRIGGERED` when the bed is close to the nozzle. Hold each X and Y endstop by hand and repeat: only that one becomes `TRIGGERED`. Left carriage: `stepper_x`. Right carriage: `dual_carriage`. Klipper v0.14.0 prints `stepper_x` where the old version printed `x`; nothing in RatOS reads these names.
+✅ All are `open`. Only `stepper_z`, which is Beacon, may be `TRIGGERED` when the bed is close to the nozzle.
 
-7. The nozzle sensor of VAOC has its own command. Nothing moves:
+✅ Hold each X and Y endstop by hand and repeat: only that one is `TRIGGERED`. The left carriage is `stepper_x`, the right one `dual_carriage`.
+
+7. The nozzle switch of VAOC, next to the camera:
 
 ```gcode
 Z_OFFSET_QUERY_PROBE
 ```
 
-It must answer `probe: open`. Hold the sensor next to the camera down and repeat: `probe: TRIGGERED`.
+✅ `probe: open`, and `probe: TRIGGERED` while you hold the switch down.
 
-**Stop if** an endstop does not react or the wrong one does. Homing would then run into the frame.
+🛑 **Stop if** an endstop does not react or the wrong one does. Homing would run into the frame.
 
 ## 2. Every motor turns, one at a time
 
-Push both carriages by hand to about a third of the bed from their own side, and the gantry to the middle. The motors must be off (`M84`) for that.
+🎯 Every motor is the right one and turns the right way.
+
+With the motors off (`M84`), push each carriage by hand about a third of the bed away from its own side, and the gantry to the middle. Leave at least 20 mm between the nozzles and the bed.
 
 ```gcode
 M84
@@ -53,15 +79,17 @@ STEPPER_BUZZ STEPPER=stepper_z2
 M84
 ```
 
-First check that there are at least 20 mm between the nozzles and the bed. Each motor moves 1 mm back and forth ten times. `stepper_x` moves only the left carriage, first to the right. `dual_carriage` moves only the right one, first to the right.
+✅ Each motor moves 1 mm back and forth ten times. `stepper_x` moves only the left carriage and `dual_carriage` only the right one, both to the right first.
 
-**Stop if** another motor moves, the first movement goes the wrong way, or a motor hums without moving.
+🛑 **Stop if** another motor moves, the first movement goes the wrong way, or a motor hums without moving.
 
 ## 3. X and Y homing at reduced current and speed
 
+🎯 The carriages home outwards and stop at their endstops.
+
 The bed needs at least 150 mm of free travel downwards: every `G28 X` or `G28 Y` lowers it by 15 mm while Z is not homed.
 
-At 0.8 A instead of 1.6 A the motors lose steps in a collision instead of pushing on. They are also weaker, so the block lowers the speed too. Without that RatOS's macro moves to the middle at 600 mm/s after homing, and on the first printer the Y motors seem to have stalled there. All of this lasts until the next restart. After a restart or an emergency stop enter the whole block again, before any `G28`.
+The block halves the current, so that a collision loses steps instead of pushing on, and lowers the speed to match. Both last until the next restart. **After a restart or an emergency stop enter the whole block again,** before any `G28`.
 
 ```gcode
 SET_TMC_CURRENT STEPPER=stepper_x CURRENT=0.8
@@ -77,20 +105,20 @@ G28 X
 G28 Y
 ```
 
-What must happen, in this order:
+✅ In exactly this order:
 
 1. `G28 X` lowers the bed by 15 mm if Z is not homed.
 2. The carriages go **outwards**, one after the other: the left one to the left end, the right one to the right end. Each touches its endstop, backs off and touches it again.
-3. The right carriage stays at the right end, parked 2 mm away from its endstop. **Only then** RatOS's macro moves the left one to X=250.
-4. `G28 Y` moves the gantry to its Y endstop and then to Y=250.
+3. The right carriage stays at the right end, 2 mm from its endstop. **Only then** the left one moves to X=250.
+4. `G28 Y` moves the gantry to its endstop and then to Y=250.
 
-**Cut the power if** a carriage moves towards the middle before both endstops have been touched, keeps pushing after reaching its endstop, or the right carriage travels towards the middle.
+✅ Repeat both commands three times: the positions are the same each time.
 
-Repeat both commands three times; the positions must be the same each time.
+🛑 **Cut the power if** a carriage moves towards the middle before both endstops have been touched, keeps pushing after reaching its endstop, or the right carriage travels towards the middle.
 
 ## 4. Single carriages and their limits
 
-Slow moves with the carriages far apart. Keep the hand on the switch.
+🎯 The software refuses to bring the carriages too close together. **This is the most important test:** if it fails, go back to stock RatOS.
 
 ```gcode
 G90
@@ -101,15 +129,15 @@ G1 X450 F3000
 G1 X305.5 F1200
 ```
 
-The left carriage goes to the middle and stays. The right one stops 55.5 mm from it. Measure: this must match the distance between the nozzles.
+✅ The left carriage goes to the middle and stays. The right one stops 55.5 mm from it. Measure: this must match the distance between the nozzles.
 
-The next move is 1.5 mm too close and **must be refused** with `Move out of range`, without any movement:
+The next move would be 1.5 mm too close:
 
 ```gcode refused
 G1 X304 F600
 ```
 
-Then the other direction:
+✅ Refused with `Move out of range`, and nothing moves. Then the other direction:
 
 ```gcode
 G1 X500 F3000
@@ -121,11 +149,13 @@ G1 X444.5 F1200
 G1 X446 F600
 ```
 
-**Cut the power if** one of the two moves is carried out. **This is the most important test of the port:** if it fails, go back to stock.
+✅ Refused again, and nothing moves.
+
+🛑 **Cut the power if** one of the two refused moves is carried out.
 
 ## 5. COPY and MIRROR
 
-Start far apart. In COPY both carriages move the same way, in MIRROR against each other.
+🎯 In COPY both carriages move the same way, in MIRROR against each other.
 
 ```gcode
 G1 X0 F3000
@@ -143,48 +173,53 @@ G1 X50 F1800
 G1 X20 Y250
 ```
 
-COPY: the left carriage goes to 50 and the right one from 300 to 350. MIRROR: the left one goes to 50 and the right one from 500 to 450. 
-In MIRROR they would meet in the middle. This must be refused without movement:
+✅ COPY: the left carriage goes to 50 and the right one from 300 to 350.
+
+✅ MIRROR: the left one goes to 50 and the right one from 500 to 450.
+
+Here they would meet in the middle:
 
 ```gcode refused
 G1 X230 F600
 ```
 
-COPY and MIRROR for the left carriage must be refused as well:
+✅ Refused, and nothing moves. The left carriage can't copy or mirror either:
 
 ```gcode refused
 SET_DUAL_CARRIAGE CARRIAGE=0 MODE=COPY
 ```
+
+✅ Refused. Back to normal:
 
 ```gcode
 SET_DUAL_CARRIAGE CARRIAGE=0
 G1 X100 F3000
 ```
 
-**Cut the power if** in COPY the gap changes, or in MIRROR both carriages move the same way.
+🛑 **Cut the power if** in COPY the gap changes, or in MIRROR both carriages move the same way.
 
 ## 6. Z homing
 
-The nozzle can hit the bed here. Watch the gap, not the screen.
+🎯 Beacon stops the bed before the nozzle touches it. **Watch the gap, not the screen.**
 
-First check that Beacon stops the bed. Home X and Y, wait until the bed is moving up and still at least 50 mm away, then push a steel spatula flat under the Beacon coil, **level with the nozzle tip or up to 1 mm below it**. The bed must stop at once. Keep the spatula there until the command ends, because Klipper v0.14.0 homes Z with two attempts.
-
-Two results are good, as long as the bed stopped:
-
-- The command ends normally.
-- It ends with `Toolhead stopped outside of the probe's range`. The spatula was too close to the coil.
+**First with a steel spatula.** The command below homes X and Y, then moves the bed up. While the bed is still at least 50 mm away, push the spatula flat under the Beacon coil, **level with the nozzle tip or up to 1 mm below it**. Keep it there until the command ends, because the new Klipper homes Z with two attempts.
 
 ```gcode
 G28
 ```
 
-The console shows two `probe at` lines that the old version did not print. That is expected.
+✅ The bed stops at once. Then the command may end in two ways, and both are good:
 
-If the bed stopped at the spatula, take it away and run `G28` again. The Z position from the spatula was wrong, so do not send any other command in between. The bed must stop with about 2 mm between nozzle and bed, then lower.
+- normally, with two `probe at` lines;
+- with `Toolhead stopped outside of the probe's range`: the spatula was too close to the coil.
 
-**Cut the power if** the gap gets below 1 mm in proximity homing. There is no contact and no slowing down before the stop at 2 mm.
+**Then without it.** Take the spatula away and run `G28` again. Send nothing else in between, because the Z position from the spatula was wrong.
 
-Then:
+✅ The bed stops about 2 mm from the nozzle, then lowers.
+
+🛑 **Cut the power if** the gap gets below 1 mm. Nothing touches here, and the bed does not slow down before it stops at 2 mm.
+
+**Accuracy and tilt:**
 
 ```gcode
 PROBE_ACCURACY
@@ -193,9 +228,9 @@ G28 Z
 PROBE_ACCURACY
 ```
 
-The range of `PROBE_ACCURACY` should be what it was before the upgrade. `Z_TILT_ADJUST` must converge: each round has a smaller range than the one before.
+✅ The range of `PROBE_ACCURACY` is what it was before the upgrade. In `Z_TILT_ADJUST` each round has a smaller range than the one before.
 
-Then the first touch of the nozzle. It must be clean and cold:
+**The first touch of the nozzle.** It must be clean and cold:
 
 ```gcode
 G1 X250 Y250 Z10 F3000
@@ -203,20 +238,24 @@ PROBE PROBE_METHOD=contact SAMPLES=1
 G28 Z
 ```
 
-**Cut the power if** the bed keeps pushing after the touch.
+🛑 **Cut the power if** the bed keeps pushing after the touch.
 
 ## 7. Bed mesh
+
+🎯 The probe offset is right.
 
 ```gcode
 BED_MESH_CALIBRATE PROFILE=porttest
 BED_MESH_CLEAR
 ```
 
-The head scans the bed without touching it. Compare the mesh with an old one in Mainsail: same shape, differences of a few hundredths of a millimetre. A mesh shifted by about 2 mm means a wrong probe offset: **stop, do not print.**
+✅ The toolhead scans the bed without touching it. Compared with an old mesh in Mainsail the shape is the same, with differences of a few hundredths of a millimetre.
+
+🛑 **Stop and don't print if** the mesh is shifted by about 2 mm: the probe offset is wrong.
 
 ## 8. RatOS macros
 
-The motors still have half current and move slowly here.
+🎯 Tool changes, COPY and MIRROR work through RatOS's macros. **First slowly:** the current and speed from test 3 still apply.
 
 ```gcode
 G1 Z20 F600
@@ -233,48 +272,62 @@ IDEX_SINGLE
 T0
 ```
 
-The parked carriage must be at its outer end before the other one comes. In COPY and MIRROR RatOS shifts the coordinates so that X=250 is the middle of both parts; X=200 is 50 mm to the left of it.
+✅ The parked carriage is at its outer end before the other one comes. In COPY and MIRROR, X=250 is the middle of both parts, so X=200 is 50 mm to the left of it.
 
-Now enter `FIRMWARE_RESTART` to return to full current and speed, home, and run the block again. These are the first full-speed moves, up to 600 mm/s, so keep the hand on the switch:
+**Then at full speed.** Enter `FIRMWARE_RESTART`, home with the command below, and run the block above again. These are the first moves at up to 600 mm/s, so keep a hand on the switch.
 
 ```gcode
 G28
 ```
 
-Leave the printer alone with motors on for a minute, then `M84` and `G28` again. There must be no error in the console.
+Leave the printer alone with motors on for a minute, then `M84` and `G28` again.
+
+✅ No error in the console.
 
 ## 9. VAOC
 
-With `force_logins: True` the page now uses your login from Fluidd or asks for one. Before you save anything, check that the page shows your stored settings and not empty ones. If it shows empty ones, stop: do not save, and keep the backup from the upgrade.
+🎯 Camera, controls and nozzle switch work, and the offsets are still right.
 
-Open the VAOC page in the RatOS configurator and start a calibration without changing anything yet.
+🛑 **Does the page show empty settings instead of yours?** Stop, don't save anything, and keep the backup from the upgrade. With `force_logins: True` the page takes your login from Fluidd or asks for one.
 
-- The left toolhead must arrive over the camera first. The right one comes when you select it on the page.
-- The controls must move the nozzle by the distance shown.
-- Before measuring the Z offset, press the nozzle switch next to the camera by hand and enter the command below. It must answer `TRIGGERED` while pressed and `open` when released. Then let the page measure it, with the hand on the power switch: the nozzle goes down onto the switch at 3 mm/s. **Cut the power if** the bed keeps moving after the switch clicks.
+Open the VAOC page in the configurator and start a calibration without changing anything yet.
+
+- ✅ The left toolhead arrives over the camera first. The right one comes when you select it.
+- ✅ The controls move the nozzle by the distance shown.
+- **Before measuring the Z offset** press the nozzle switch by hand and enter the command below. ✅ `TRIGGERED` while pressed, `open` when released.
 
 ```gcode
 Z_OFFSET_QUERY_PROBE
 ```
 
-- The measured offsets should be close to the stored ones: a few hundredths of a millimetre. If they are off by more than 0.2 mm, do not save, and check test 3 again.
+- **Then let the page measure it.** The nozzle goes down onto the switch at 3 mm/s. 🛑 **Cut the power if** the bed keeps moving after the switch clicks.
+- ✅ The offsets are within a few hundredths of a millimetre of the stored ones. 🛑 More than 0.2 mm off? Don't save, and repeat test 3.
 
 ## 10. Heaters and extruders
 
-Heat one hotend, then the other, then the bed. Extrude 20 mm with each. Check that the right extruder turns for `T0` and `T1`, and in COPY both. In COPY, `LOAD_FILAMENT TOOLHEAD=1` must be refused and no extruder may turn.
+🎯 Every heater and extruder belongs to its own toolhead.
+
+Heat one hotend, then the other, then the bed. Extrude 20 mm with each toolhead.
+
+- ✅ The right extruder turns for `T0` and for `T1`, and both turn in COPY.
+- ✅ In COPY, `LOAD_FILAMENT TOOLHEAD=1` is refused and no extruder turns.
 
 ## 11. First prints
 
-1. A 20 mm cube with the left toolhead. Watch the start macro and the whole first layer.
+🎯 Everything together. Watch the start macro and the whole first layer.
+
+1. A 20 mm cube with the left toolhead.
 2. The same with the right toolhead.
 3. A small two-colour print with many tool changes.
 4. A COPY print, then a MIRROR print.
 5. A pause and resume in one of them.
 
-**Stop if** the first layer is much higher or lower than before, or layers shift in X or Y.
+🛑 **Stop if** the first layer is much higher or lower than before, or layers shift in X or Y.
 
 ## 12. After all of this has passed
 
-Open Realtime Analysis in the configurator once and check that it draws. Measure the input shapers again with `GENERATE_SHAPER_GRAPHS`. The resonance measurement in Klipper v0.14.0 differs a little from the old one. Enter the values as before (`variable_shaper_*`), **never in `[input_shaper]`**: Klipper would refuse to start. Then install phase correction as described in [UPGRADE.md](UPGRADE.md#phase-correction).
+1. Open Realtime Analysis in the configurator. ✅ It draws.
+2. Measure the input shapers again with `GENERATE_SHAPER_GRAPHS`, because Klipper measures a little differently now. Enter the values as before, in `variable_shaper_*`. 🛑 **Never in `[input_shaper]`**: Klipper would refuse to start.
+3. If you want phase correction, install it now: [UPGRADE.md](UPGRADE.md#phase-correction).
 
-**After each later Beacon update** repeat test 6 from the beginning, with the hand on the switch.
+**After each later Beacon update** repeat test 6 from its beginning, with a hand on the switch.

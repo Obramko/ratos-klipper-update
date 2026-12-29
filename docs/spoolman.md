@@ -1,5 +1,7 @@
 # Spoolman with two toolheads
 
+**How to use it: [USAGE.md](../USAGE.md#-spoolman-with-two-toolheads).** This page is the background: how it works, what else was considered, and what was tested.
+
 Researched, decided and written on 2026-12-29. Tested offline, not on a printer, and not published yet. The questions: how to charge the right spool after a tool change, and how to charge both spools in COPY and MIRROR mode, where both extruders feed at once.
 
 ## Short answer
@@ -8,20 +10,6 @@ Researched, decided and written on 2026-12-29. Tested offline, not on a printer,
 - **`T0` and `T1` are g-code macros**, not commands registered in Python. The practical result is still what the owner said: `rename_existing` in `[gcode_macro T0]` stops Klipper from starting. There are ways around it, but `T0`/`T1` are the wrong place for a hook anyway, because RatOS changes the toolhead in many places without them.
 - **The active spool is switched by a macro** that calls `SET_ACTIVE_SPOOL`, the way Moonraker's and Fluidd's documentation describe it. RatOS had no place for that call, so our fork has a user hook for it, called whenever an extruder is activated (patch 0017).
 - **COPY and MIRROR are not solved by that,** because Moonraker has one active spool. Klipper's status shows which extruder's motion each motor follows, so a small Moonraker component of our own charges the second spool (patch 0018).
-
-## Switching it on
-
-Needs our fork with the patches 0017 and 0018, and a working `[spoolman]` section in `moonraker.conf`.
-
-1. Update RatOS first. This links the component into Moonraker.
-2. Copy the block from [section 5](#5-the-hook-for-tool-changes) into `printer.cfg`, below `[include RatOS.cfg]`. Remove older copies of these macros. Restart Klipper.
-3. For COPY and MIRROR, add an empty section to `moonraker.conf` and restart Moonraker:
-
-   ```ini
-   [spoolman_idex]
-   ```
-
-4. Choose a spool for each toolhead in Fluidd's Spoolman card. The choice belongs to the toolhead: at the start of a print and at every tool change it replaces an active spool that was chosen in another way, also in the dialog before a print.
 
 ## Versions and evidence
 
@@ -142,61 +130,7 @@ Related bugs in Moonraker's counting:
 
 ## 5. The hook for tool changes
 
-RatOS calls an empty macro, `_USER_AFTER_TOOLCHANGE`, after a change of toolhead. The user redefines it in `printer.cfg`, together with everything else Spoolman needs. The whole block, which `tests/test_tool_change_hook.py` takes from this page and runs:
-
-```ini
-# Spoolman with two toolheads. Below [include RatOS.cfg]
-[gcode_macro T0]
-variable_spool_id: None
-
-[gcode_macro T1]
-variable_spool_id: None
-
-# From Moonraker's documentation
-[gcode_macro SET_ACTIVE_SPOOL]
-gcode:
-  {% if params.ID %}
-    {% set id = params.ID|int %}
-    {action_call_remote_method("spoolman_set_active_spool", spool_id=id)}
-  {% else %}
-    {action_respond_info("Parameter 'ID' is required")}
-  {% endif %}
-
-[gcode_macro CLEAR_ACTIVE_SPOOL]
-gcode:
-  {action_call_remote_method("spoolman_set_active_spool", spool_id=None)}
-
-# From Fluidd's documentation: remember the spools over a restart
-[delayed_gcode RESTORE_SELECTED_SPOOLS]
-initial_duration: 0.1
-gcode:
-  {% set svv = printer.save_variables.variables %}
-  {% for object in printer %}
-    {% if object.startswith('gcode_macro ') and printer[object].spool_id is defined %}
-      {% set macro = object.replace('gcode_macro ', '') %}
-      {% set var = (macro + '__SPOOL_ID')|lower %}
-      {% if svv[var] is defined %}
-        SET_GCODE_VARIABLE MACRO={macro} VARIABLE=spool_id VALUE={svv[var]}
-      {% endif %}
-    {% endif %}
-  {% endfor %}
-
-# RatOS calls this after every change of toolhead
-[gcode_macro _USER_AFTER_TOOLCHANGE]
-gcode:
-  {% set spool = printer["gcode_macro T%s" % params.TOOLHEAD].spool_id %}
-  {% if spool %}
-    SET_ACTIVE_SPOOL ID={spool}
-  {% else %}
-    CLEAR_ACTIVE_SPOOL
-  {% endif %}
-
-# A print that starts with the toolhead that is already active changes nothing,
-# so set its spool here. Add the line to your own _USER_START_PRINT if you have one
-[gcode_macro _USER_START_PRINT]
-gcode:
-  _USER_AFTER_TOOLCHANGE TOOLHEAD={0 if printer.toolhead.extruder == 'extruder' else 1}
-```
+RatOS calls an empty macro, `_USER_AFTER_TOOLCHANGE`, after a change of toolhead. The user redefines it in `printer.cfg`, together with everything else Spoolman needs. The whole block is in [USAGE.md](../USAGE.md#-spoolman-with-two-toolheads); `tests/test_tool_change_hook.py` takes it from there and runs it.
 
 The `{% else %}` in the hook matters: with `ID=None` the documented `SET_ACTIVE_SPOOL` would select spool 0.
 
@@ -270,7 +204,7 @@ All run in `tests/run_all.sh`.
 
 | Test | What runs | What it shows |
 |---|---|---|
-| `test_tool_change_hook.py` | RatOS's real macros in Klipper's batch mode, with the block from section 5 | The hook is called with the right toolhead for `T0` and `T1`, COPY, MIRROR, loading and unloading the other toolhead, remapped toolheads, and before the purge of a tool change. The right spool is set, also after a restart, at the start of a print, and without a spool |
+| `test_tool_change_hook.py` | RatOS's real macros in Klipper's batch mode, with the block from USAGE.md | The hook is called with the right toolhead for `T0` and `T1`, COPY, MIRROR, loading and unloading the other toolhead, remapped toolheads, and before the purge of a tool change. The right spool is set, also after a restart, at the start of a print, and without a spool |
 | `test_spoolman_idex.py` | The Moonraker that RatOS pins, with its own Spoolman component and ours. Klipper and Spoolman are small stand-ins | COPY charges both spools, single mode one. Retractions, the change of mode, a new spool in the middle, T1's spool as the active one, the same spool twice, no spool, a start of Moonraker during a COPY print, no `[spoolman]` section |
 | `test_moonraker_extensions.py` | RatOS's own check of its extensions, with a stand-in for the `ratos` command | The component is registered, once, next to timelapse |
 | `differential.py` | All macros against the old stack | Nothing else changed |
@@ -289,7 +223,7 @@ Not tested: a newer Moonraker than the pinned one, the link that RatOS makes fro
 | Where RatOS calls the user's hook | In a wrapper around `ACTIVATE_EXTRUDER` in `macros/idex/overrides.cfg` (owner, 2026-12-29) |
 | How the second spool is charged in COPY and MIRROR | By a Moonraker component of our own that reads `extruder1.motion_queue`. No command and no second hook in RatOS (owner, 2026-12-29) |
 | A toolhead without a spool | Nothing is counted for it and nothing is said, as Moonraker does with one toolhead (owner, 2026-12-29) |
-| Where the macros live | In the user's `printer.cfg`, copied from this page. Our fork has only the empty hook, the wrapper that calls it, and the component (owner, 2026-12-29) |
+| Where the macros live | In the user's `printer.cfg`, copied from USAGE.md. Our fork has only the empty hook, the wrapper that calls it, and the component (owner, 2026-12-29) |
 | What is offered to RatOS | The hook, and a change to RatOS's documentation that shows Spoolman with two toolheads (owner, 2026-12-29). The component stays with us |
 
 The answer about a missing spool is also used as a rule: where the owner did not decide otherwise, two toolheads behave as one does today. From it follow, without a question of their own: filament fed while Moonraker restarts is not recovered, and an active spool chosen by hand is not corrected before the next print or tool change.
@@ -300,7 +234,7 @@ Whether to offer anything to Moonraker is open; the recommendation is below.
 
 ### Offering it upstream
 
-**RatOS.** Two pull requests, after RatOS has moved to Kalico (owner, 2026-12-29) and the hook has run on the owner's printer ([WORKFLOW.md](WORKFLOW.md), rule 11). Patch 0017 is only the hook, 13 lines in two files, and applies to `v2.1.x-development` (9a820c03) without our other patches. After the move it has to be checked again. The hook goes to `Rat-OS/RatOS-configurator`, as a commit of its own without port changes. The documentation goes to the website's source in [`Rat-OS/RatOS`](https://github.com/Rat-OS/RatOS), folder `site`. Three pages under `site/docs/configuration` need it: `macros.md` (a section for the hook under "User macro hooks"), `macros_list.md` (its name under `macros/user-hooks.cfg`) and `idex.md` (Spoolman with two toolheads, with the block from section 5). Without our component it has to say that COPY and MIRROR count one spool only.
+**RatOS.** Two pull requests, after RatOS has moved to Kalico (owner, 2026-12-29) and the hook has run on the owner's printer ([WORKFLOW.md](WORKFLOW.md), rule 11). Patch 0017 is only the hook, 13 lines in two files, and applies to `v2.1.x-development` (9a820c03) without our other patches. After the move it has to be checked again. The hook goes to `Rat-OS/RatOS-configurator`, as a commit of its own without port changes. The documentation goes to the website's source in [`Rat-OS/RatOS`](https://github.com/Rat-OS/RatOS), folder `site`. Three pages under `site/docs/configuration` need it: `macros.md` (a section for the hook under "User macro hooks"), `macros_list.md` (its name under `macros/user-hooks.cfg`) and `idex.md` (Spoolman with two toolheads, with the block from USAGE.md). Without our component it has to say that COPY and MIRROR count one spool only.
 
 **Moonraker.** Recommendation: do not offer the component as a patch.
 

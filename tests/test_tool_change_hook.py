@@ -1,7 +1,7 @@
 """The user hook for tool changes, and the Spoolman macros that use it.
 
-The macros are the block for printer.cfg in docs/spoolman.md, so that what the
-documentation says is what was tested.
+The macros are the block for printer.cfg in USAGE.md, so that what the guide
+says is what was tested.
 """
 import re
 import shutil
@@ -32,12 +32,13 @@ def steps(*lines):
     return [{"name": line, "gcode": line} for line in lines]
 
 
-def spoolman_macros():
-    text = (stack.ROOT / "docs" / "spoolman.md").read_text()
-    blocks = [block for block in re.findall(r"```ini\n(.*?)```", text, re.S)
-              if "[gcode_macro %s]" % HOOK in block]
-    assert len(blocks) == 1, "one block with the hook in docs/spoolman.md"
-    return blocks[0]
+def usage_macros():
+    """The blocks with the hook in USAGE.md: Spoolman's and the example."""
+    text = (stack.ROOT / "USAGE.md").read_text()
+    spoolman, example = [
+        block for block in re.findall(r"```ini\n(.*?)```", text, re.S)
+        if "[gcode_macro %s]" % HOOK in block]
+    return spoolman, example
 
 
 class HookTest(unittest.TestCase):
@@ -90,6 +91,12 @@ class HookTest(unittest.TestCase):
             "MACRO=START_PRINT VARIABLE=is_printing_gcode VALUE=True", "T0")
         self.assert_toolheads(hooks["T0"], [1])
 
+    def test_example_of_the_guide(self):
+        snaps = stack.run_scenario("new", OWNER, steps("G28", "T1"),
+                                   COLD_EXTRUSION + usage_macros()[1])
+        self.assertIsNone(snaps[2]["error"])
+        self.assertIn("Toolhead 1 is active", "\n".join(snaps[2]["responses"]))
+
     def test_wrong_extruder_is_still_an_error(self):
         snaps = stack.run_scenario("new", OWNER, steps(
             "ACTIVATE_EXTRUDER EXTRUDER=extruder7", "ACTIVATE_EXTRUDER"),
@@ -109,7 +116,7 @@ class SpoolmanMacrosTest(unittest.TestCase):
                 f.write(saved)
             snaps = stack.run_scenario(
                 "new", config, steps(*lines), COLD_EXTRUSION
-                + "[remotecalls]\n" + spoolman_macros())
+                + "[remotecalls]\n" + usage_macros()[0])
         self.assertEqual([s["error"] for s in snaps], [None] * len(snaps))
         result = {}
         for snap in snaps[1:]:

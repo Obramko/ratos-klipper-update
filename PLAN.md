@@ -152,7 +152,7 @@ No change needed. All `SET_DUAL_CARRIAGE` calls use index 0 or 1. `printer.probe
 | B. Edit the macros | No Python override | Many call sites; breaks user macros; violates "macros unchanged" |
 | C. Patch `idex_modes.py` in the Klipper fork | Works for all kinematics | Larger fork; conflicts on every bump |
 
-**Alternative not chosen: `generic_cartesian`.** It can express this machine and is where upstream development goes. It would cost new `[carriage]` and `[stepper]` sections, changes to the configurator's TypeScript generator and to every RatOS module that reads `stepper_x` or `dual_carriage` settings, and a full re-validation of homing.
+**Alternative not chosen: `generic_cartesian`.** It can express this machine and is where upstream development goes. It would cost new `[carriage]` and `[stepper]` sections, changes to the configurator's TypeScript generator and to every RatOS module that reads `stepper_x` or `dual_carriage` settings, and a full re-validation of homing, because nothing could be compared one to one with the old stack any more. It becomes worth it if RatOS itself moves there.
 
 ### Delivering the configurator fork
 

@@ -4,7 +4,8 @@ import unittest
 
 import stack
 
-GUIDES = ("README", "UPGRADE", "ROLLBACK", "TESTPLAN")
+GUIDES = ("README", "UPGRADE", "ROLLBACK", "TESTPLAN", "USAGE",
+          "RISKS")
 FENCE = re.compile(r"^```.*?^```$", re.M | re.S)
 
 
@@ -20,8 +21,10 @@ class TranslationTest(unittest.TestCase):
                  for language in ("", ".uk")] for name in GUIDES]
 
     def test_same_command_blocks(self):
+        # RISKS has no commands
+        self.assertEqual([name for name, (english, _) in zip(
+            GUIDES, self.guides()) if not FENCE.findall(english)], ["RISKS"])
         for english, ukrainian in self.guides():
-            self.assertTrue(FENCE.findall(english))
             self.assertEqual(FENCE.findall(english), FENCE.findall(ukrainian))
 
     def test_same_structure(self):

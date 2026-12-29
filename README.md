@@ -31,6 +31,17 @@ The last straw was a plugin, [klipper-phase-correction](https://github.com/tetsu
 
 **For which printers?** I made it for my V-Core 4 500 IDEX. All V-Core 4 and 4.1 models (standard, Hybrid, IDEX; 300, 400, 500 mm) pass the same offline comparison, but nobody has tried them.
 
+## 📚 Documents
+
+| | |
+|---|---|
+| 🚀 [UPGRADE.md](UPGRADE.md) | Move the printer from stock RatOS, step by step |
+| 🧪 [TESTPLAN.md](TESTPLAN.md) | What to test afterwards, and in which order |
+| 🧭 [USAGE.md](USAGE.md) | How to use the new features |
+| ⏪ [ROLLBACK.md](ROLLBACK.md) | Go back to stock RatOS |
+| ⚠️ [RISKS.md](RISKS.md) | What is not verified |
+| 📋 [docs/STATUS.md](docs/STATUS.md) | What is going on right now, and the test results |
+
 ## 🚀 Moving from stock RatOS
 
 Plan one evening without a print waiting. Your configuration stays as it is.
@@ -139,7 +150,6 @@ tests/run_all.sh
 | | |
 |---|---|
 | [fork.conf](fork.conf) | Pinned versions |
-| [docs/STATUS.md](docs/STATUS.md) | What is going on right now |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | How changes are made and offered upstream |
 | [PLAN.md](PLAN.md) | The full audit and the decisions |
 

@@ -1,16 +1,17 @@
-# Повернення на стоковий RatOS
+# ⏪ Повернення на стоковий RatOS
 
 [English](ROLLBACK.md) · **Українська**
 
-На справжньому принтері не перевірено. Кроки 2 і 3 перевірено в контейнері: конфігуратор RatOS знову запускається, а його скрипт повертає форк на закріплений у RatOS коміт.
+> [!NOTE]
+> На справжньому принтері цього ще ніхто не робив. Кроки 2 і 3 перевірено в контейнері: конфігуратор RatOS знову запускається, а його скрипт повертає старий Klipper.
 
 **Де ти зупинився?**
 
-| Останнє, що зроблено | Що робити |
+| Останнє, що зроблено | Що робити тепер |
 |---|---|
-| Кроки 1–3 з [UPGRADE.uk.md](UPGRADE.uk.md) | Нічого ще не змінено: `sudo systemctl start klipper` |
-| Крок 4 (конфігуратор перемкнено), нічого не прошито | Кроки 2, 3 і 5 нижче. Прошивати (крок 4) не обов'язково, але й не зашкодить |
-| Крок 5 або пізніший | Усі кроки нижче |
+| [UPGRADE.uk.md](UPGRADE.uk.md), кроки 1–3 | Нічого ще не змінено: `sudo systemctl start klipper` |
+| Крок 4, нічого не прошито | Кроки 2, 3 і 5 нижче. Крок 4 не обов'язковий, але й не зашкодить |
+| Крок 5 або пізніший | Кроки 2–5 нижче |
 | Встановлено phase correction | Усі кроки нижче, **починаючи з кроку 1** |
 | SSH або конфігуратор більше не працює | Запиши назад образ SD-карти, потім крок 4 нижче |
 
@@ -18,7 +19,7 @@
 
 ## 1. Прибери phase correction, якщо він встановлений
 
-Старий Klipper із ним не запуститься. Видали секцію `[phase_correction]` з `printer.cfg`. Якщо калібрував через `PHASE_CORRECTION_CALIBRATE_LUT`, видали також додані ним рядки `driver_MSLUT*`, `driver_W*`, `driver_X*` і `driver_START_SIN*`. Потім:
+Старий Klipper із ним не запуститься. Видали секцію `[phase_correction]` з `printer.cfg`. Якщо калібрував через `PHASE_CORRECTION_CALIBRATE_LUT`, видали також додані ним рядки: `driver_MSLUT*`, `driver_W*`, `driver_X*` і `driver_START_SIN*`. Потім:
 
 ```bash
 ~/klipper-phase-correction/install.sh -u
@@ -26,13 +27,15 @@
 
 ## 2. Перемкни конфігуратор назад
 
-Спершу поверни той вебінтерфейс, який був. Це вміє лише наша команда `ratos`, тож зроби це до всього іншого. Fluidd від RatOS:
+**Спершу вебінтерфейс,** бо повернути старий уміє лише наша команда `ratos`. Якщо ти не запускав `ratos frontend fluidd`, пропусти це. Для Fluidd від RatOS:
 
 ```bash
 ratos frontend fluidd-experimental
 ```
 
-Якщо в тебе був Mainsail, запусти натомість `ratos frontend mainsail`. Якщо ти не запускав `ratos frontend fluidd`, пропусти це. Якщо після цього панель виглядає не так, віднови у Fluidd найновіший `fluidd-settings-….json` у Settings > General. Не користуйся для цього кнопкою Rollback у менеджері оновлень: вона може повернути не ту версію.
+Для Mainsail це `ratos frontend mainsail`. Якщо після цього панель виглядає не так, віднови у Fluidd найновіший `fluidd-settings-….json` у Settings > General. Не користуйся кнопкою Rollback у менеджері оновлень: вона може повернути не ту версію.
+
+**Потім конфігуратор:**
 
 ```bash
 sudo systemctl stop klipper
@@ -50,9 +53,10 @@ sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --froz
 sudo systemctl restart ratos-configurator
 ```
 
-Дочекайся, поки конфігуратор завантажиться в браузері.
+✅ Конфігуратор завантажується в браузері. Дочекайся цього, перш ніж іти далі.
 
-**Пізніше, вже на стоковому RatOS і 64-бітній системі:** його наступне оновлення поставить найновіший pnpm, і конфігуратор перестане запускатися. Це баг RatOS, він трапляється й без порту. Образ RatOS для Raspberry Pi 32-бітний, його це не зачіпає. [Виправляється](docs/web-build.md#the-pnpm-problem) однією командою (англійською).
+> [!NOTE]
+> **На 64-бітній системі** наступне оновлення стокового RatOS може зупинити конфігуратор. Це баг RatOS, він трапляється й без нашого форка; [виправляється](docs/web-build.md#the-pnpm-problem) однією командою (англійською). Образ RatOS для Raspberry Pi 32-бітний, його це не зачіпає.
 
 ## 3. Дай RatOS повернути свій Klipper
 
@@ -60,17 +64,21 @@ sudo systemctl restart ratos-configurator
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
 ```
 
-Обидва ці файли мають бути на місці й вказувати в `~/ratos-configurator`. Якщо якогось немає, відкрий конфігуратор у браузері й запусти скрипт ще раз:
+🛑 Скрипт відмовляється через локальні зміни? Спершу подивись на них: `git -C ~/klipper status`.
+
+Обидва файли мають бути на місці й вказувати в `~/ratos-configurator`:
 
 ```bash
 ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
 ```
 
+🛑 Якогось немає? Відкрий конфігуратор у браузері й запусти скрипт ще раз.
+
 ```bash
 git -C ~/klipper rev-parse HEAD
 ```
 
-Має бути `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da`, якщо RatOS не випустив нічого новішого. Якщо скрипт відмовляється через локальні зміни, спершу подивись на них: `git -C ~/klipper status`.
+✅ `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da`, якщо RatOS не випустив нічого новішого.
 
 ```bash
 sudo systemctl restart moonraker
@@ -82,11 +90,11 @@ sudo systemctl restart moonraker
 ratos flash
 ```
 
-Далі сам Raspberry Pi, як у кроці 5 з [UPGRADE.uk.md](UPGRADE.uk.md#5-проший-усі-плати). Команди ті самі: вони збирають ту версію, яка лежить у `~/klipper`.
+Перевір плати і, якщо треба, проший Raspberry Pi вручну, як у [кроці 5 з UPGRADE.uk.md](UPGRADE.uk.md#5-проший-усі-плати). Команди ті самі: вони збирають ту версію, яка лежить у `~/klipper`.
 
 ## 5. Конфігурація
 
-Порт не змінював `printer.cfg`. Якщо на новій версії ти зберіг сітку стола, зміщення чи значення shaper і хочеш повернути старі:
+Оновлення не змінювало `printer.cfg`. Лише якщо на новій версії ти зберіг сітку стола, зміщення чи значення shaper і хочеш повернути старі:
 
 ```bash
 cp -a ~/printer_data/config/printer.cfg ~/printer_data/config/printer.cfg.port && cp ~/before-port/config/printer.cfg ~/printer_data/config/printer.cfg
@@ -98,20 +106,22 @@ cp -a ~/printer_data/config/printer.cfg ~/printer_data/config/printer.cfg.port &
 sudo systemctl start klipper
 ```
 
-Перевір, що на сторінці *Machine* в Mainsail для всіх плат показано `v0.12.0-402-g2817b348`. Потім зроби хоумінг, тримаючи руку на вимикачі живлення: тести 3 і 6 з [TESTPLAN.uk.md](TESTPLAN.uk.md) стануть у пригоді й тут.
+✅ На сторінці *Machine* в Mainsail для всіх плат показано `v0.12.0-402-g2817b348`.
+
+Потім зроби хоумінг, тримаючи руку на вимикачі живлення. [Тести 3 і 6](TESTPLAN.uk.md) стануть у пригоді й тут.
 
 ## Лише Beacon
 
-Щоб повернутися до версії Beacon, яку ти записав перед оновленням:
+Щоб повернутися до версії Beacon, яку ти записав перед оновленням, спершу перевір, чи немає локальних змін:
 
 ```bash
 git -C ~/beacon status --short --untracked-files=no
 ```
 
-Якщо команда нічого не вивела:
+✅ Команда нічого не вивела? Тоді:
 
 ```bash
 git -C ~/beacon reset --hard "$(cat ~/before-port/beacon-commit)" && sudo systemctl restart klipper
 ```
 
-Mainsail знову запропонує оновлення, не встановлюй його. Якщо новіша версія встигла оновити й прошивку самого датчика, ця прошивка лишиться. Повтори тест 6 із плану тестів.
+Mainsail знову запропонує оновлення, не встановлюй його. Якщо новіша версія оновила й прошивку самого датчика, ця прошивка лишиться. Повтори [тест 6](TESTPLAN.uk.md#6-хоумінг-z).

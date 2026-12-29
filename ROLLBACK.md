@@ -1,16 +1,17 @@
-# Going back to stock RatOS
+# ⏪ Going back to stock RatOS
 
 **English** · [Українська](ROLLBACK.uk.md)
 
-Not tested on a real printer. Steps 2 and 3 were tested in a container: RatOS's own configurator starts again, and its script takes the fork back to its pinned commit.
+> [!NOTE]
+> Nobody has done this on a real printer yet. Steps 2 and 3 were tested in a container: RatOS's own configurator starts again, and its script brings the old Klipper back.
 
-**Where are you?**
+**Where did you stop?**
 
-| You stopped after | Do |
+| The last thing you did | What to do now |
 |---|---|
-| [UPGRADE.md](UPGRADE.md) steps 1 to 3 | Nothing was changed: `sudo systemctl start klipper` |
-| Step 4 (configurator switched), nothing flashed yet | Steps 2, 3 and 5 below. Flashing (step 4) is not needed, but does no harm |
-| Step 5 or later | All steps below |
+| [UPGRADE.md](UPGRADE.md), steps 1 to 3 | Nothing was changed: `sudo systemctl start klipper` |
+| Step 4, nothing flashed yet | Steps 2, 3 and 5 below. Step 4 is not needed, but does no harm |
+| Step 5 or later | Steps 2 to 5 below |
 | Phase correction installed | All steps below, **starting with step 1** |
 | SSH or the configurator no longer works | Write back the SD card image, then step 4 below |
 
@@ -18,7 +19,7 @@ Before you start, move the carriages apart and the bed down. Run the commands ov
 
 ## 1. Remove phase correction, if installed
 
-The old Klipper does not start with it. Delete the `[phase_correction]` section from `printer.cfg`. If you calibrated with `PHASE_CORRECTION_CALIBRATE_LUT`, also delete the `driver_MSLUT*`, `driver_W*`, `driver_X*` and `driver_START_SIN*` lines it added. Then:
+The old Klipper does not start with it. Delete the `[phase_correction]` section from `printer.cfg`. If you calibrated with `PHASE_CORRECTION_CALIBRATE_LUT`, also delete the lines it added: `driver_MSLUT*`, `driver_W*`, `driver_X*` and `driver_START_SIN*`. Then:
 
 ```bash
 ~/klipper-phase-correction/install.sh -u
@@ -26,13 +27,15 @@ The old Klipper does not start with it. Delete the `[phase_correction]` section 
 
 ## 2. Switch the configurator back
 
-First go back to the web interface you had. Only our `ratos` command can do that, so do it before the rest. RatOS's Fluidd:
+**First the web interface,** because only our `ratos` command can bring the old one back. Skip this if you never ran `ratos frontend fluidd`. For RatOS's Fluidd:
 
 ```bash
 ratos frontend fluidd-experimental
 ```
 
-If you used Mainsail, run `ratos frontend mainsail` instead. If you never ran `ratos frontend fluidd`, skip this. If the dashboard looks wrong afterwards, restore the newest `fluidd-settings-….json` in Fluidd under Settings > General. Do not use the Rollback button of the update manager for this: it can bring back the wrong version.
+For Mainsail it is `ratos frontend mainsail`. If the dashboard looks wrong afterwards, restore the newest `fluidd-settings-….json` in Fluidd under Settings > General. Don't use the Rollback button of the update manager: it can bring back the wrong version.
+
+**Then the configurator:**
 
 ```bash
 sudo systemctl stop klipper
@@ -50,9 +53,10 @@ sudo npm install -g pnpm@9 && cd ~/ratos-configurator/app && pnpm install --froz
 sudo systemctl restart ratos-configurator
 ```
 
-Wait until the configurator loads in the browser.
+✅ The configurator loads in the browser. Wait for that before you go on.
 
-**Later, with stock RatOS on a 64-bit system:** its next update installs the newest pnpm, and then the configurator does not start any more. This is a bug in RatOS and happens without the port too. RatOS's image for the Raspberry Pi is 32-bit and not affected. The [repair](docs/web-build.md#the-pnpm-problem) is one command.
+> [!NOTE]
+> **On a 64-bit system** the next update of stock RatOS can stop the configurator. This is a bug in RatOS and happens without our fork too; the [repair](docs/web-build.md#the-pnpm-problem) is one command. RatOS's image for the Raspberry Pi is 32-bit and not affected.
 
 ## 3. Let RatOS put its Klipper back
 
@@ -60,17 +64,21 @@ Wait until the configurator loads in the browser.
 sudo ~/ratos-configurator/configuration/scripts/ratos-update.sh
 ```
 
-Both of these files must be there and point into `~/ratos-configurator`. If one is missing, open the configurator in the browser and run the script again:
+🛑 It refuses because of local changes? Look at them with `git -C ~/klipper status` first.
+
+Both files must be there and point into `~/ratos-configurator`:
 
 ```bash
 ls -l ~/klipper/klippy/extras/ratos.py ~/klipper/klippy/kinematics/ratos_hybrid_corexy.py
 ```
 
+🛑 One is missing? Open the configurator in the browser and run the script again.
+
 ```bash
 git -C ~/klipper rev-parse HEAD
 ```
 
-Expected: `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da`, unless RatOS has released something newer. If the script refuses because of local changes, look at them with `git -C ~/klipper status` first.
+✅ `2817b348e23c779b68ae5f27f2b9b9af8cfcf0da`, unless RatOS has released something newer.
 
 ```bash
 sudo systemctl restart moonraker
@@ -82,11 +90,11 @@ sudo systemctl restart moonraker
 ratos flash
 ```
 
-Then the Raspberry Pi itself, as in [UPGRADE.md](UPGRADE.md#5-flash-every-board), step 5. The commands are the same: they build whatever version is in `~/klipper`.
+Check the boards, and if needed flash the Raspberry Pi by hand, as in [step 5 of UPGRADE.md](UPGRADE.md#5-flash-every-board). The commands are the same: they build whatever version is in `~/klipper`.
 
 ## 5. Configuration
 
-`printer.cfg` was not changed by the port. If you saved a mesh, offsets or shaper values while on the new version and want the old ones:
+The upgrade did not change `printer.cfg`. Only if you saved a mesh, offsets or shaper values on the new version and want the old ones back:
 
 ```bash
 cp -a ~/printer_data/config/printer.cfg ~/printer_data/config/printer.cfg.port && cp ~/before-port/config/printer.cfg ~/printer_data/config/printer.cfg
@@ -98,20 +106,22 @@ The same works for `ratos-variables.cfg`, which holds the VAOC offsets.
 sudo systemctl start klipper
 ```
 
-Check that *Machine* in Mainsail shows `v0.12.0-402-g2817b348` for all boards. Then home with a hand on the power switch: tests 3 and 6 of [TESTPLAN.md](TESTPLAN.md) are useful here too.
+✅ *Machine* in Mainsail shows `v0.12.0-402-g2817b348` for all boards.
+
+Then home with a hand on the power switch. [Tests 3 and 6](TESTPLAN.md) are useful here too.
 
 ## Only Beacon
 
-To return to the Beacon version you recorded before the upgrade:
+To return to the Beacon version you recorded before the upgrade, first look for local changes:
 
 ```bash
 git -C ~/beacon status --short --untracked-files=no
 ```
 
-If this lists nothing:
+✅ It lists nothing? Then:
 
 ```bash
 git -C ~/beacon reset --hard "$(cat ~/before-port/beacon-commit)" && sudo systemctl restart klipper
 ```
 
-Mainsail will offer the update again; do not install it. If the newer version had also updated the firmware of the probe, that firmware stays. Repeat test 6 of the test plan.
+Mainsail will offer the update again; don't install it. If the newer version also updated the firmware of the probe, that firmware stays. Repeat [test 6](TESTPLAN.md#6-z-homing).
