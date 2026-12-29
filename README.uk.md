@@ -147,6 +147,10 @@ tests/run_all.sh
 
 - Перемикання між Klipper і Kalico, можливо, просто з команди `ratos`.
 
+## ⚖️ Ліцензія
+
+Скрипти, тести й документи цього проєкту поширюються за [GNU GPL v3](LICENSE), як і Klipper. Патчі й тестові конфіги містять частини Klipper, RatOS і Fluidd, на них діють умови їхніх авторів. RatOS-configurator [поки не має ліцензії](https://github.com/Rat-OS/RatOS-configurator/issues/157), тож його коду ця ліцензія не стосується.
+
 ## 🙏 Подяки
 
 Команді [RatOS](https://github.com/Rat-OS), [Klipper](https://github.com/Klipper3d/klipper), [Fluidd](https://github.com/fluidd-core/fluidd) і [RatOS-kalico](https://github.com/Maximilian-Ha/RatOS-kalico), чий підхід тут використано.
