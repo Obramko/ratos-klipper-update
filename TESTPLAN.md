@@ -57,17 +57,22 @@ First check that there are at least 20 mm between the nozzles and the bed. Each 
 
 **Stop if** another motor moves, the first movement goes the wrong way, or a motor hums without moving.
 
-## 3. X and Y homing at reduced current
+## 3. X and Y homing at reduced current and speed
 
 The bed needs at least 150 mm of free travel downwards: every `G28 X` or `G28 Y` lowers it by 15 mm while Z is not homed.
 
-At 0.8 A instead of 1.6 A the motors lose steps in a collision instead of pushing on. The setting lasts until the next restart.
+At 0.8 A instead of 1.6 A the motors lose steps in a collision instead of pushing on. They are also weaker, so the block lowers the speed too. Without that RatOS's macro moves to the middle at 600 mm/s after homing, and on the first printer the Y motors seem to have stalled there. All of this lasts until the next restart. After a restart or an emergency stop enter the whole block again, before any `G28`.
 
 ```gcode
 SET_TMC_CURRENT STEPPER=stepper_x CURRENT=0.8
 SET_TMC_CURRENT STEPPER=dual_carriage CURRENT=0.8
 SET_TMC_CURRENT STEPPER=stepper_y CURRENT=0.8
 SET_TMC_CURRENT STEPPER=stepper_y1 CURRENT=0.8
+SET_VELOCITY_LIMIT VELOCITY=100 ACCEL=1000
+SET_GCODE_VARIABLE MACRO=RatOS VARIABLE=macro_travel_speed VALUE=50
+SET_GCODE_VARIABLE MACRO=RatOS VARIABLE=macro_travel_accel VALUE=1000
+SET_GCODE_VARIABLE MACRO=RatOS VARIABLE=toolchange_travel_speed VALUE=50
+SET_GCODE_VARIABLE MACRO=RatOS VARIABLE=toolchange_travel_accel VALUE=1000
 G28 X
 G28 Y
 ```
@@ -211,7 +216,7 @@ The head scans the bed without touching it. Compare the mesh with an old one in 
 
 ## 8. RatOS macros
 
-The motors still have half current here. If they skip in these faster moves, that is not the port's fault: run `G28` and repeat after the restart below.
+The motors still have half current and move slowly here.
 
 ```gcode
 G1 Z20 F600
@@ -228,9 +233,9 @@ IDEX_SINGLE
 T0
 ```
 
-The first `T1` and `T0` are the first full-speed moves of both carriages. The parked one must be at its outer end before the other one comes. In COPY and MIRROR RatOS shifts the coordinates so that X=250 is the middle of both parts; X=200 is 50 mm to the left of it.
+The parked carriage must be at its outer end before the other one comes. In COPY and MIRROR RatOS shifts the coordinates so that X=250 is the middle of both parts; X=200 is 50 mm to the left of it.
 
-Now enter `FIRMWARE_RESTART` to return to full current, home, and run the block again:
+Now enter `FIRMWARE_RESTART` to return to full current and speed, home, and run the block again. These are the first full-speed moves, up to 600 mm/s, so keep the hand on the switch:
 
 ```gcode
 G28
