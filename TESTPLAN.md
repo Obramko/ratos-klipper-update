@@ -249,7 +249,7 @@ With `force_logins: True` the page now uses your login from Fluidd or asks for o
 
 Open the VAOC page in the RatOS configurator and start a calibration without changing anything yet.
 
-- The right toolhead and then the left one must arrive over the camera.
+- The left toolhead must arrive over the camera first. The right one comes when you select it on the page.
 - The controls must move the nozzle by the distance shown.
 - Before measuring the Z offset, press the nozzle switch next to the camera by hand and enter the command below. It must answer `TRIGGERED` while pressed and `open` when released. Then let the page measure it, with the hand on the power switch: the nozzle goes down onto the switch at 3 mm/s. **Cut the power if** the bed keeps moving after the switch clicks.
 
