@@ -2,7 +2,7 @@
 
 **English** · [Українська](TESTPLAN.uk.md)
 
-One printer has gone through these tests as far as the first cube in test 11, see [the results](docs/STATUS.md). Yours is a different machine. The tests go from safest to riskiest. **Do them in order, and do not continue after a test that fails.** Do [UPGRADE.md](UPGRADE.md) first, up to and including flashing.
+One printer has gone through these tests as far as the two cubes in test 11, see [the results](docs/STATUS.md). Yours is a different machine. The tests go from safest to riskiest. **Do them in order, and do not continue after a test that fails.** Do [UPGRADE.md](UPGRADE.md) first, up to and including flashing.
 
 **How to stop:** stand next to the printer with a hand on the power switch. Cutting power always works. `M112` and the emergency stop button in Mainsail only work while the software does. After an emergency stop, move the carriages apart by hand before you power on again, then `FIRMWARE_RESTART`.
 

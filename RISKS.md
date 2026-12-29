@@ -2,7 +2,7 @@
 
 Most checks were made offline: in Klipper's batch mode, which computes every step but has no motors, no endstops and no real probe, and in containers for the update scripts. What that leaves open is listed here.
 
-Since 29 December 2026 one printer, a V-Core 4 500 IDEX, goes through the [test plan](TESTPLAN.md). It has passed tests 1 to 10, except that the Z offset in test 9 was not measured, and in test 11 it has printed one small cube with the left toolhead. The results are in [docs/STATUS.md](docs/STATUS.md). One printer proves little for others, so the table stays complete.
+Since 29 December 2026 one printer, a V-Core 4 500 IDEX, goes through the [test plan](TESTPLAN.md). It has passed tests 1 to 10, except that the Z offset in test 9 was not measured, and in test 11 it has printed one small cube with each toolhead. The results are in [docs/STATUS.md](docs/STATUS.md). One printer proves little for others, so the table stays complete.
 
 **Seen once, cause unknown:** a print start stopped with `Communication timeout during homing` while the nozzle was touching the bed. The next start went through.
 
