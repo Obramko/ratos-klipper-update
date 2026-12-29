@@ -7,6 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib.sh"
 cd "$ROOT"
 scripts/fetch-upstreams.sh
 scripts/setup-env.sh
+scripts/setup-moonraker.sh
 scripts/build-dicts.sh
 scripts/build-klipper-fork.sh "$BUILD/fork/klipper"
 scripts/build-configurator-web.sh "$BUILD/web/fork"
