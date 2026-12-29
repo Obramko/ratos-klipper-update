@@ -30,6 +30,6 @@ The second attempt through DFU mode works as before. If the board is back but th
 
 **Not covered:** the three boards that are flashed through the SD card have their own `flash.sh`, which already looks at the result.
 
-**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
 **Use of AI:** I used Claude Code to find the cause, write the fix and draft this text. The bug was reproduced and the fix checked with simulated boards, as described above. On my printer: not tested.

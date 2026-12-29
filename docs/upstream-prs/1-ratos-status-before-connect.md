@@ -17,6 +17,6 @@ The status of both objects after startup is unchanged.
 
 Workaround without this fix: open Fluidd after Klipper has started.
 
-**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This fix was made for it, but it does not depend on the new Klipper: RatOS as it is has the same crash. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This fix was made for it, but it does not depend on the new Klipper: RatOS as it is has the same crash. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
 **Use of AI:** I used Claude Code to trace the cause, write the fix and draft this text. The bug was reproduced and the fix checked by running Klipper offline in batch mode with my V-Core 4 IDEX config. On my printer: I saw the crash there in May 2026 with Fluidd open; the fix is not tested there.

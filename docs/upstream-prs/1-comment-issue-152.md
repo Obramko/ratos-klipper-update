@@ -4,7 +4,7 @@ I had the same `AttributeError` on my V-Core 4 IDEX in May 2026, with vanilla Fl
 
 There is a second one behind it: `fastconfig` also raises an exception when its status is requested that early. With only `ratos.py` fixed, Klipper still stops, just with a different error.
 
-**Fix:** until Klipper has connected, `ratos` reports the safe home position as not known yet, and `fastconfig` returns an empty status. After startup nothing changes. I made it for [my fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment), which runs RatOS 2.1.x on Klipper v0.14.0. RatOS as it is has the same crash, so I will open a pull request with just this fix.
+**Fix:** until Klipper has connected, `ratos` reports the safe home position as not known yet, and `fastconfig` returns an empty status. After startup nothing changes. I made it for [my fork of the configurator](https://github.com/Obramko/ratos-klipper-update), which runs RatOS 2.1.x on Klipper v0.14.0. RatOS as it is has the same crash, so I will open a pull request with just this fix.
 
 **How it was checked:** offline, with RatOS's Klipper in batch mode and my printer's config, by subscribing to the objects before `klippy:connect`. Without the fix Klipper stops with the error from this issue. With it, Klipper starts and the client gets the right safe home position. I did not test with a real Fluidd and Moonraker.
 

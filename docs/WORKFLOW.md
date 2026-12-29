@@ -49,13 +49,13 @@ Steps 1 to 3 can be done at any time, steps 4 and 5 only after rule 11 is met.
 
 A section in each issue and pull request, before the one on AI:
 
-> **Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+> **Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
 A comment needs only a sentence:
 
-> I found and fixed this while working on [my fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment), which runs RatOS 2.1.x on Klipper v0.14.0. The bug does not depend on that, RatOS as it is has it too.
+> I found and fixed this while working on [my fork of the configurator](https://github.com/Obramko/ratos-klipper-update), which runs RatOS 2.1.x on Klipper v0.14.0. The bug does not depend on that, RatOS as it is has it too.
 
-Link the project's README instead once this repository is public. Leave out what is not true for the change at hand.
+Leave out what is not true for the change at hand.
 
 ## AI disclosure
 

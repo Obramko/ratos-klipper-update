@@ -28,7 +28,7 @@ In copy and mirror mode both extruder motors are synced to T0. `LOAD_FILAMENT` a
 
 **Testing:** Klipper was run offline in batch mode with a V-Core 4 500 IDEX config, and the steps of each motor were counted. Both macros, both toolheads and both modes: the message appears and no motor turns. The macros in single mode, after a pause in copy and mirror mode, and on a V-Core 4 without IDEX give the same moves and messages as before, and so does `M600`. On a printer: **[PRINTER: what was seen there, or "not tested".]**
 
-**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
 **Use of AI:** I used Claude Code to trace the cause, write the fix and draft this text. The bug was reproduced and the fix checked by running Klipper offline in batch mode with my V-Core 4 IDEX config. On my printer: **[PRINTER: what was seen there, or "not tested".]**
 
@@ -60,6 +60,6 @@ On an IDEX printer, with no print running and no filament loaded in T1:
 
 **Additional information**
 
-I have a fix and can open a pull request. I found this while working on [my fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment), which runs RatOS 2.1.x on Klipper v0.14.0. The bug does not depend on that, RatOS as it is has it too.
+I have a fix and can open a pull request. I found this while working on [my fork of the configurator](https://github.com/Obramko/ratos-klipper-update), which runs RatOS 2.1.x on Klipper v0.14.0. The bug does not depend on that, RatOS as it is has it too.
 
 **Use of AI:** I used Claude Code to trace the cause and draft this text. The bug was reproduced by running unmodified RatOS offline with my V-Core 4 IDEX config and counting the steps of each motor.

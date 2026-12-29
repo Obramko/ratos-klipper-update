@@ -17,6 +17,6 @@ The second part is the same kind of line. `flash-path.sh`, `dfu-flash.sh` and `k
 
 **Testing:** the scripts were run in a Debian 11 container with a stand-in for the services. Before the change Klipper stays stopped, with it Klipper runs again. Not run with the real systemd.
 
-**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/RatOS-configurator/tree/v2.1.x-mainline-deployment) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
+**Background:** I maintain [a fork of the configurator](https://github.com/Obramko/ratos-klipper-update) that runs RatOS 2.1.x on Klipper v0.14.0. This change was made for it, but it does not depend on the new Klipper and fixes the same problem in RatOS as it is. The branch is based on `v2.1.x-development` and contains nothing else from the fork.
 
 **Use of AI:** I used Claude Code to find the cause, write the fix and draft this text. The bug was reproduced and the fix checked in a container, as described above. On my printer: not tested.
