@@ -61,7 +61,7 @@ After every `git pull` RatOS's hook runs `npm update -g npm pnpm`. That installs
 
 - **The owner's printer** (looked at on 2026-12-28, nothing changed): 32-bit, pnpm 10.30.3 and npm 10.9.5 from March, although RatOS updated itself on 2026-11-10. The configurator works.
 - **In a container** with the same versions and Node reporting 32-bit ARM, `npm update -g npm pnpm` fails with that message and both versions stay. `npm install -g pnpm@9` from patch 0016 works there.
-- **RatOS's image for the CB1** is probably 64-bit. Not checked. Nobody seems to have reported the problem to RatOS, and we don't either (owner, 2026-12-28): it cannot be reproduced on the owner's printer.
+- **RatOS's image for the CB1** is 64-bit: [its build settings](https://github.com/Rat-OS/RatOS/blob/v2.1.x/config/armbian/CB1) say `arm64`. It is the only 64-bit image of 2.1.0; for the Raspberry Pi the last ones were 2.0.0 and 2.0.1. The problem was not tried on a real CB1. Nobody seems to have reported the problem to RatOS, and we don't either (owner, 2026-12-28): it cannot be reproduced on the owner's printer.
 
 This is a bug in RatOS, not in the port. Patch 0016 makes the scripts install pnpm 9, which RatOS builds with. The hook is a link into the configurator, so already the first update that brings the patch runs the repaired script.
 
