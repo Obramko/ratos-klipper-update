@@ -290,6 +290,20 @@ Leave the printer alone with motors on for a minute, then `M84` and `G28` again.
 
 🛑 **Does the page show empty settings instead of yours?** Stop, don't save anything, and keep the backup from the upgrade. With `force_logins: True` the page takes your login from Fluidd or asks for one.
 
+Level the bed first; a restart of Klipper releases the Z motors:
+
+```gcode
+G28
+```
+
+```gcode
+Z_TILT_ADJUST
+```
+
+```gcode
+G28
+```
+
 Open the VAOC page in the configurator and start a calibration without changing anything yet.
 
 - ✅ The left toolhead arrives over the camera first. The right one comes when you select it.
