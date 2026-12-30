@@ -1,12 +1,13 @@
 # Project status
 
-Updated 2026-12-29. This page says what is going on and what waits for a decision. Details stay in the linked files.
+Updated 2026-12-30. This page says what is going on and what waits for a decision. Details stay in the linked files.
 
 ## Plan for 2026-12-30
 
 1. ~~Report the bugs to RatOS as issues.~~ Done on 2026-12-29: [comment on issue 152](https://github.com/Rat-OS/RatOS-configurator/issues/152#issuecomment-8189392565), [issue 161](https://github.com/Rat-OS/RatOS-configurator/issues/161). Pull requests wait.
 2. Reply to the RatOS developers.
-3. Test 12, then phase correction.
+3. Test 12: Realtime Analysis draws (owner, 2026-12-30), the input shapers are left. Then phase correction.
+4. Ask the owner's print farm manager, a separate project, how it reacts to the new spool changes ([spoolman.md](spoolman.md)). Asked, waiting for the answer. The next build waits for it.
 
 ## Work
 
