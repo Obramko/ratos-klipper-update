@@ -222,7 +222,10 @@ steppers: stepper_x, dual_carriage, stepper_y, stepper_y1
 accel_chip: adxl345 toolboard_t0
 accel_chip_dual_carriage: adxl345 toolboard_t1
 calibration_margin: 40
+link_budget: 0
 ```
+
+`link_budget: 0` потрібен, бо RatOS називає порт плати `/dev/btt-…`. Плагін не бачить, що це USB, вважає його повільним послідовним портом і під час друку робив би поправку грубішою. Якщо твоя плата справді підключена через UART або CAN, цей рядок не додавай.
 
 ```bash
 sudo systemctl restart klipper

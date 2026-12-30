@@ -222,7 +222,10 @@ steppers: stepper_x, dual_carriage, stepper_y, stepper_y1
 accel_chip: adxl345 toolboard_t0
 accel_chip_dual_carriage: adxl345 toolboard_t1
 calibration_margin: 40
+link_budget: 0
 ```
+
+`link_budget: 0` is there because RatOS names the board's port `/dev/btt-…`. The plugin does not see that it is USB, takes it for a slow serial port and would make the correction coarser while printing. If your board is really connected over UART or CAN, leave the line out.
 
 ```bash
 sudo systemctl restart klipper
