@@ -171,7 +171,7 @@ ratos frontend fluidd
 ```
 
 - **Your settings are saved** to a file first, and the command shows where. If anything fails, the old version comes back.
-- **Still the old version in the browser?** Press RELOAD in the message "New content available". Ignore the command's advice to reload the page twice, and the lines from `wget` and `nginx`.
+- **Still the old version in the browser?** Press RELOAD in the message "New content available".
 - **Another interface later:** [USAGE.md](USAGE.md#-another-web-interface).
 
 > [!CAUTION]

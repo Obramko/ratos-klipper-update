@@ -27,7 +27,8 @@ The last straw was a plugin, [klipper-phase-correction](https://github.com/tetsu
 | VAOC and Realtime Analysis with a Moonraker login | ❌ | ✅ uses your login from Fluidd |
 | Fluidd | RatOS fork from September 2024 | ✅ the RatOS features on Fluidd 1.39.0 |
 | Choose the web interface with `ratos frontend` | Mainsail or RatOS's Fluidd | ✅ our Fluidd, vanilla, RatOS's or Mainsail |
-| Phase correction plugin | ❌ does not start | ✅ loads, not tested on hardware |
+| Spoolman with two toolheads | One active spool for both | ✅ a spool for each toolhead, also in copy and mirror mode; not tried on a printer yet |
+| Phase correction plugin | ❌ does not start | ✅ works on my printer: about 80 % less motor vibration on the left toolhead. The right one gains little and Y nothing, probably because of play in the mechanics |
 
 **For which printers?** I made it for my V-Core 4 500 IDEX. All V-Core 4 and 4.1 models (standard, Hybrid, IDEX; 300, 400, 500 mm) pass the same offline comparison, but nobody has tried them.
 
@@ -107,12 +108,15 @@ Every change is listed here. When one is merged upstream, its state changes and 
 | 🐛 The configurator does not start after an update on a 64-bit system, because of pnpm 12 | ⚪ only for these forks | [details](docs/web-build.md#the-pnpm-problem) |
 | 📈 Realtime Analysis uses the shaper formulas of the new Klipper | 🔧 part of the port | [details](docs/web-build.md#the-shaper-fix) |
 | 🖥️ `ratos frontend` offers three versions of Fluidd | ⚪ only for these forks | [details](docs/cli-fluidd.md) |
+| 🪝 A user hook for tool changes, `_USER_AFTER_TOOLCHANGE` | ⚪ not offered yet; waits for RatOS's move to Kalico | [details](docs/spoolman.md#offering-it-upstream) |
+| 🧵 Spoolman counts both spools in copy and mirror mode | ⚪ only for these forks | [details](docs/spoolman.md) |
 
 ### Fluidd
 
 | Change | State | Link |
 |---|---|---|
 | 🎛️ RatOS's features on a current Fluidd: mode buttons, load dialog, extruder card, filament check, logo, theme | ⚪ only for these forks | [list](docs/fluidd-port.md) |
+| 🧵 The spool of each toolhead can be checked and changed before a print, IDEX only | ⚪ only for these forks | [details](docs/spoolman.md#the-dialog-before-a-print) |
 | 🐛 Bugs of the RatOS fork in these features | fixed here; the fork looks abandoned | [list](docs/fluidd-port.md#bugs-of-the-ratos-fork) |
 | 🐛 Vanilla: the questions about loading and clearing a bed mesh are swapped | ⚪ not offered yet | [details](docs/fluidd-port.md#where-to-report) |
 | 🐛 Vanilla: settings can be overwritten after a failed read | ⚪ not offered yet | [details](docs/fluidd-port.md#where-to-report) |

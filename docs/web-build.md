@@ -6,7 +6,7 @@
 
 - A build without our changes matches RatOS's own v2.1.3. Every difference is explained below.
 - With all patches, the shaper fix, the login and the choice of Fluidd versions it builds, starts and works in a container like the printer: Debian 11, Node 18.
-- Published on 2026-12-28 as `a3ea9e31`, source `source/mainline-a3ea9e31`. It comes after the first version (`c61bcef6`), and a printer gets it with a normal `git pull`.
+- Published on 2026-12-30 as `762192bf`, source `source/mainline-762192bf`. It comes after `a3ea9e31` (2026-12-28), and a printer gets it with a normal `git pull`. New in it: patches 0017 and 0018 and a cleaner output of `ratos frontend`.
 - RatOS's own update script broke the web app after a normal update. Patch 0016 prevents that, see [The pnpm problem](#the-pnpm-problem).
 
 Not checked: a real printer, its ARM processor, and the pages with a real Moonraker.
@@ -34,7 +34,9 @@ The configurator is under the GPL, so the source of a published build must be pu
 git -C build/web/fork push https://Obramko@github.com/Obramko/RatOS-configurator.git source:refs/tags/source/mainline-$(git -C build/web/fork rev-parse --short=8 v2.1.x-mainline-deployment)
 ```
 
-Then set `CONFIGURATOR_FORK_PUBLISHED_COMMIT` in `fork.conf` to the new commit, and update the commit id in `UPGRADE.md`.
+Then set `CONFIGURATOR_FORK_PUBLISHED_COMMIT` in `fork.conf` to the new commit.
+
+The build fetches the published commit without its files. If the script then says `could not fetch … from promisor remote`, its last line shows 0 changed files, which is wrong, and `test_update.sh` would stop. Fetch the missing files from the fork first; `git rev-list --objects --missing=print '<published commit>^{tree}'` lists them.
 
 ## What goes in
 

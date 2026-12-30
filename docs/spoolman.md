@@ -2,7 +2,7 @@
 
 **How to use it: [USAGE.md](../USAGE.md#-spoolman-with-two-toolheads).** This page is the background: how it works, what else was considered, and what was tested.
 
-Researched, decided and written on 2026-12-29. Tested offline, not on a printer, and not published yet. The questions: how to charge the right spool after a tool change, and how to charge both spools in COPY and MIRROR mode, where both extruders feed at once.
+Researched, decided and written on 2026-12-29. Tested offline, not on a printer. Published on 2026-12-30. The questions: how to charge the right spool after a tool change, and how to charge both spools in COPY and MIRROR mode, where both extruders feed at once.
 
 ## Short answer
 
@@ -114,7 +114,7 @@ What Spoolman gets today:
 
 ### The dialog before a print
 
-Written on 2026-12-30 in our Fluidd, not in a published build yet. It shows the spool of T0 and of T1 as the macros have them. **Change** opens Fluidd's usual spool dialog, with its search and QR scanner.
+Written on 2026-12-30 in our Fluidd, published in `v1.39.0-ratos.2`. It shows the spool of T0 and of T1 as the macros have them. **Change** opens Fluidd's usual spool dialog, with its search and QR scanner.
 
 **It opens** for prints started in Fluidd, also with Reprint, when all of these are true. In every other case Fluidd does what it did before.
 
@@ -289,9 +289,8 @@ What could help there is a short comment on issue 1057, written by the owner: a 
 
 ### Still to do
 
-1. Build and publish the fork with patches 0017 and 0018.
-2. The test on the printer, see section 7.
-3. The texts for RatOS.
+1. The test on the printer, see section 7.
+2. The texts for RatOS.
 
 ## 9. Noticed on the way
 

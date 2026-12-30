@@ -1,12 +1,12 @@
 # Fluidd 1.39.0 with the RatOS features
 
-The useful changes of RatOS's Fluidd fork, applied again on top of vanilla Fluidd v1.39.0. Why this is worth doing is in [fluidd-fork.md](fluidd-fork.md). Nothing is published and nothing has run on the printer yet.
+The useful changes of RatOS's Fluidd fork, applied again on top of vanilla Fluidd v1.39.0. Why this is worth doing is in [fluidd-fork.md](fluidd-fork.md). Published: `v1.39.0-ratos.1` on 2026-12-28, on the owner's printer since 2026-12-29, and `v1.39.0-ratos.2` on 2026-12-30, not on a printer yet.
 
 | | |
 |---|---|
 | Base | fluidd-core/fluidd, tag `v1.39.0`, commit `933b980e` |
 | Taken from | Rat-OS/fluidd, `ratos-experimental`, commit `0c0ff891` |
-| Branch | `ratos/v1.39.0` in the local clone `upstream/fluidd-work`, 30 commits: 18 features and settings, 10 bug fixes, 1 with tests only, 1 for the release |
+| Branch | `ratos/v1.39.0`, 31 commits: 18 features and settings, 10 bug fixes, 1 with tests only, 2 for releases |
 | Meant for | `Obramko/fluidd`, first version `v1.39.0-ratos.1` |
 | Size | 30 new files and 42 changed ones, 2,597 lines added and 106 removed, tests included |
 
@@ -306,7 +306,9 @@ The first release needs no change: `package.json` already says `1.39.0-ratos.1`.
     git tag -a v1.39.0-ratos.1 -m v1.39.0-ratos.1 && git push fork v1.39.0-ratos.1
     ```
 
-3. The workflow "Release (RatOS)" runs all checks, builds `fluidd.zip`, compares its version with the tag and creates a **draft**.
+3. Either let GitHub build it, or upload your own build, see below. Not both: the pushed tag always starts the workflow, which would replace an uploaded file. Cancel it with `gh run cancel` in that case, as for `ratos.2`.
+
+   The workflow "Release (RatOS)" runs all checks, builds `fluidd.zip`, compares its version with the tag and creates a **draft**.
 4. Read the draft and publish it. Only then does Moonraker see it. It must not be marked as a pre-release.
 
     ```bash

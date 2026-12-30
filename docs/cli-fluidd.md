@@ -40,7 +40,7 @@ The files are not deleted automatically. The debug zip leaves them out.
 
 ## Things to know
 
-- **First release of ours:** `v1.39.0-ratos.1`, published on 2026-12-28.
+- **Releases of ours:** `v1.39.0-ratos.1` (2026-12-28), `v1.39.0-ratos.2` (2026-12-30).
 - **Files you added to `~/fluidd`** are gone after a switch, as after an update by Moonraker.
 - **Rollback in the update manager.** Moonraker remembers the version from before its own last update, and its repository. Right after a switch, its Rollback button can therefore bring back a version from the other repository. Use the `ratos` command to switch.
 - **Moonraker is restarted,** as before. Don't switch during a print.
@@ -60,6 +60,6 @@ On 2026-12-28 again with the published tool (`a3ea9e31`), the network on and the
 
 - After each switch Moonraker showed the right repository and version, no new warning and, once it had refreshed, no update. Until then, about half a second after its restart, it can still name the latest version of the previous repository.
 - A settings file from the command, given to Restore in our Fluidd, brought the changed settings back.
-- The published tool also printed the output of `wget` and `nginx -t`, and a wrong hint to reload the page twice. Both are fixed on the branch, not yet in a published build.
+- The published tool also printed the output of `wget` and `nginx -t`, and a wrong hint to reload the page twice. Both are fixed in the build of 2026-12-30 (`762192bf`).
 
 Not tested: a real printer, systemd (a stand-in), and an update or a rollback by Moonraker after a switch.

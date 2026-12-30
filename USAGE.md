@@ -17,7 +17,7 @@ What this project adds to RatOS and how to use it. Everything else works as in R
 Each toolhead gets its own spool, and a tool change switches to it. In copy and mirror mode both spools are charged.
 
 > [!NOTE]
-> This and the next feature are not in the published build yet. They were tested offline, not on a printer.
+> This and the next feature came with the build of 30 December 2026. If you installed the fork before that, update the configurator and Fluidd first. They were tested offline, not on a printer yet.
 
 You need a working `[spoolman]` section in `moonraker.conf` ([Moonraker's guide](https://moonraker.readthedocs.io/en/latest/configuration/#spoolman)).
 
