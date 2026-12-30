@@ -84,7 +84,7 @@ gcode:
 [spoolman_idex]
 ```
 
-4. **Choose a spool for T0 and for T1** in Fluidd's Spoolman card. The choice survives a restart.
+4. **Choose a spool for T0 and for T1** in Fluidd's Spoolman card. The choice survives a restart. Check both, even if something is chosen already: an old choice may come back. The official Fluidd's dialog before a print does not change the toolheads' spools.
 
 Good to know:
 
