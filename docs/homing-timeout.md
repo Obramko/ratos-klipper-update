@@ -99,7 +99,7 @@ Homing at the 25 ms limit, both versions together: 166 s with the camera idle an
 Not known:
 
 - **USB or CPU.** The camera loads both. `Stats` shows averages, not the one late answer.
-- **Why it keeps streaming.** Either the page is still open somewhere, or the connection was never closed. RatOS's page does not close it when one leaves the page (`useWebRTC` has no cleanup), and an open report says camera-streamer goes on after the browser is closed ([camera-streamer 123](https://github.com/ayufan/camera-streamer/issues/123)). Our port changes neither.
+- **Why it keeps streaming.** The camera process streams as long as it believes that a viewer is connected. RatOS's page doesn't close its connection when one leaves the page (`useWebRTC` has no cleanup). It also doesn't ask for the keep-alive check with which camera-streamer notices lost viewers; its source warns that such clients "might result in stale streams". So it is either a forgotten viewer or a page that is still open somewhere. The Pi was still sending about 4 Mbit/s of it over Wi-Fi at 18:26 on 30 December; to whom can't be seen without root. The same is reported in [camera-streamer 123](https://github.com/ayufan/camera-streamer/issues/123). Our port changes neither side.
 - **The old errors.** An earlier VAOC session, with the camera on until the next reboot, would explain the owner's rare timeouts on the old Klipper. There are no logs from then.
 
 The camera does not explain why Klipper sometimes reaches a board only on its second try: on 29 December that happened before 10:40 too.
@@ -134,7 +134,7 @@ At the present rate, about one error in 35 s of homing X, 20 rounds with the cam
 | Option | Cost | Risk |
 |---|---|---|
 | **1. Restart `crowsnest` after using VAOC** (recommended, starting with the test) | A click each time | None for the printer; both cameras are gone for a few seconds |
-| 2. Close the stream when one leaves the VAOC page | A small patch to the configurator, a RatOS bug report | Low. May not be enough if camera-streamer ignores it |
+| 2. Close the stream when one leaves the VAOC page | A small patch to the configurator, a RatOS bug report | Low. Asking for the keep-alive as well covers a closed browser or a lost network |
 | 3. `TRSYNC_TIMEOUT = 0.05` in our Klipper fork | One line, one more patch to maintain | Hides the cause. Longer travel, see below. Applies to every homing across two boards |
 | 4. X endstops wired to the Octopus | New wires through both cable chains, config change | Limit becomes 250 ms for X. Does nothing for Beacon |
 
