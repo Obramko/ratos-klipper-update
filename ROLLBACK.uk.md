@@ -25,6 +25,16 @@
 ~/klipper-phase-correction/install.sh -u
 ```
 
+Якщо він зупиниться з `the printer is busy`, бо Moonraker вимагає входу, переконайся, що нічого не друкується, і зроби так:
+
+```bash
+~/klipper-phase-correction/install.sh -u --force
+```
+
+```bash
+sudo systemctl restart moonraker
+```
+
 ## 2. Перемкни конфігуратор назад
 
 **Спершу вебінтерфейс,** бо повернути старий уміє лише наша команда `ratos`. Якщо ти не запускав `ratos frontend fluidd`, пропусти це. Для Fluidd від RatOS:

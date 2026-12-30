@@ -25,6 +25,16 @@ The old Klipper does not start with it. Delete the `[phase_correction]` section 
 ~/klipper-phase-correction/install.sh -u
 ```
 
+If it stops with `the printer is busy` because Moonraker asks for a login, make sure that nothing is printing and use this instead:
+
+```bash
+~/klipper-phase-correction/install.sh -u --force
+```
+
+```bash
+sudo systemctl restart moonraker
+```
+
 ## 2. Switch the configurator back
 
 **First the web interface,** because only our `ratos` command can bring the old one back. Skip this if you never ran `ratos frontend fluidd`. For RatOS's Fluidd:
