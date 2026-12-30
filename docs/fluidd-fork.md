@@ -47,6 +47,7 @@ Left out as not being features: version bumps, translations, generated `componen
 | **Sidebar links** to Configurator, Realtime Analysis and VAOC, from `navi.json` | No | [fluidd-theme](https://github.com/Rat-OS/fluidd-theme), pages under `/configure` | Bookmarks to `/configure`, `/configure/calibration`, `/configure/analysis` | Medium |
 | **Hide macros or categories** while printing, paused or idle; category colour | Partly. A macro can be disabled while printing and has its own colour; categories can be ordered since v1.31.1 ([`0cc0e710`][0cc0e710]) | None | Sort into categories, disable the risky ones while printing | Low |
 | **Bed mesh on the dashboard**: load, save, clear and remove a profile | On the Tune page only | None | Tune page, or `BED_MESH_PROFILE LOAD=name` | Low |
+| **Leveling button** in the cross and bars controls of the Tool card | Only in the circle controls. `Z_TILT_ADJUST` is in the Tool card menu for all three | None | Tool card menu | Low |
 | **Z offset Clear button** | No | None | `SET_GCODE_OFFSET Z=0 MOVE=1` as a macro | Low |
 | **Clickable bed map in the Exclude Object dialog** | The dialog is a list. The map is in the G-code preview card, which existed before the fork | None | Preview card | Low |
 | **Temperature presets**: order, small buttons, hide from the list | Presets without these | None | Recreate them in the wanted order | Low |

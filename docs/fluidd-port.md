@@ -27,6 +27,7 @@ Each feature is one commit that behaves like the RatOS fork. Every bug fix on to
 | Sidebar links from `navi.json` in the theme folder | `d61a4c8e` | No, but needs the file | None |
 | Settings of the old fork: columns 5 and 6, order of macro categories | `d23c177a` | No | None |
 | Button that sets the Z offset to zero | `606f7473` | No, shown when the offset is not zero | `SET_GCODE_OFFSET Z=0 MOVE=1` (`MOVE=0` when Z is not homed) |
+| Leveling button in the cross and bars controls; it is highlighted until the bed is leveled | `c3d6f25d` | No, needs `z_tilt` or `quad_gantry_level` | `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` |
 | Height of the console on the dashboard | `9e5d8519` | No | None |
 | Temperature presets can be sorted and hidden | `44233128` | No | None |
 | Macros and categories can be hidden while printing, paused or not printing; categories have a colour | `9aa9ef6c` | No | None |
@@ -151,7 +152,7 @@ From `CONTRIBUTING.md`, `AGENTS.md` and the templates at v1.39.0:
 
 ## Changes compared with vanilla
 
-A printer without `dual_carriage`, a theme folder or saved settings shows the same dashboard as vanilla. On its first start Fluidd asks once for `default.json`. The two builds were compared pixel by pixel. The settings page has one more row, the console height, and the dialogs for presets, macros and categories have the new options. The bed mesh card, which is off by default, has a Profiles button. While the layout is being edited, the Extruder card is listed on every printer, as vanilla does with its own unsupported cards.
+A printer without `dual_carriage`, a theme folder or saved settings shows the same dashboard as vanilla. On its first start Fluidd asks once for `default.json`. The two builds were compared pixel by pixel. Since `c3d6f25d` a printer that can level its bed has one more button in the cross and bars controls. The settings page has one more row, the console height, and the dialogs for presets, macros and categories have the new options. The bed mesh card, which is off by default, has a Profiles button. While the layout is being edited, the Extruder card is listed on every printer, as vanilla does with its own unsupported cards.
 
 New code is in its own files: `src/components/widgets/idex/`, `src/components/settings/idex/`, `src/store/filamentProfiles/`, `src/mixins/{idex,filamentCheck}.ts`, `src/util/{idex,custom-nav-links,filament-check,idex-spools,macro-visibility,ratos-settings,default-settings}.ts` and four single components. Vanilla files with more than ten changed lines, and the one with a bug fix:
 
@@ -167,6 +168,7 @@ New code is in its own files: `src/components/widgets/idex/`, `src/components/se
 | `store/socket/actions.ts` | 20 / 6 | Settings of a new installation, fix of the failed read |
 | `widgets/toolhead/ZHeightAdjust.vue` | 26 / 0 | Z offset button |
 | `settings/macros/MacroSettingsDialog.vue` | 20 / 1 | Hiding |
+| `widgets/toolhead/ToolheadControlCross.vue` | 18 / 3 | Leveling button |
 | `widgets/toolhead/Toolhead.vue` | 16 / 5 | Mode buttons, Extruder card |
 | `store/macros/getters.ts` | 8 / 9 | Hiding |
 | `widgets/filesystem/FileSystem.vue` | 20 / 2 | Filament check, spools before a print |
@@ -344,7 +346,7 @@ pnpm i --frozen-lockfile && pnpm run lint:check && pnpm run format:check && pnpm
 | Check | Vanilla v1.39.0 | This branch |
 |---|---|---|
 | Lint, format, type check, production build | Pass | Pass |
-| Unit tests | 843 in 35 files, all pass | 979 in 44 files, all pass |
+| Unit tests | 843 in 35 files, all pass | 991 in 45 files, all pass |
 
 **Commits.** Every commit passes lint, format, type check and unit tests on its own. Six fixes have unit tests, and those tests were seen to fail without the fix.
 
@@ -357,6 +359,8 @@ The first checks were made in Chrome. Its window then stopped drawing, so the la
 **Old settings.** The settings backup in RatOS's Fluidd theme was loaded into the database, with filament profiles added in the fork's format. There were no errors in the console, and the three-column dashboard appeared as it was saved.
 
 **New installation.** With an empty database and the theme folder of RatOS, the three-column dashboard, the logo and the name "RatOS" appeared on the first start. A second start changed nothing. Settings with one group missing stayed as they were. Without `default.json` and with a broken one, Fluidd started like vanilla. With `force_logins: True` nothing was read or written before the login, and the settings came right after it.
+
+**Leveling button.** Checked on 2026-12-30 on the simulated IDEX printer, in both styles, 1400 and 375 pixels wide. In the cross controls it was pressed: `Z_TILT_ADJUST` arrived, RatOS's macro ran, and the highlight went out.
 
 **Phone.** The dashboard with RatOS's settings was opened 375 pixels wide. The round control of the Tool card is wider than that, in vanilla too.
 
