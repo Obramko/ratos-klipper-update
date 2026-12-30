@@ -204,6 +204,16 @@ ratos frontend fluidd
 cd ~ && git clone https://github.com/tetsu97/klipper-phase-correction.git && ./klipper-phase-correction/install.sh --version v0.17.0
 ```
 
+**Якщо твій Moonraker вимагає входу**, інсталятор не може спитати в нього, чи принтер вільний. Після завантаження він зупиниться з повідомленням `the printer is busy`. Переконайся, що нічого не друкується, і пропусти цю перевірку. Вебпанель плагіна зі входом не працює, тож її теж не став:
+
+```bash
+~/klipper-phase-correction/install.sh --version v0.17.0 --force --no-panel
+```
+
+```bash
+sudo systemctl restart moonraker
+```
+
 Інсталятор запитає пароль для sudo й додасть запис у `moonraker.conf`. Ми перевіряли з версією v0.17.0. Додай у `printer.cfg`:
 
 ```ini

@@ -204,6 +204,16 @@ Install this plugin only after the whole test plan, prints included. Otherwise y
 cd ~ && git clone https://github.com/tetsu97/klipper-phase-correction.git && ./klipper-phase-correction/install.sh --version v0.17.0
 ```
 
+**If your Moonraker asks for a login**, the installer cannot ask it whether the printer is idle. It stops with `the printer is busy` after the download. Make sure that nothing is printing, then skip that check. The plugin's web panel does not work with a login, so leave it out too:
+
+```bash
+~/klipper-phase-correction/install.sh --version v0.17.0 --force --no-panel
+```
+
+```bash
+sudo systemctl restart moonraker
+```
+
 The installer asks for the sudo password and adds an entry to `moonraker.conf`. We tested with v0.17.0. Add to `printer.cfg`:
 
 ```ini
