@@ -6,7 +6,7 @@ The useful changes of RatOS's Fluidd fork, applied again on top of vanilla Fluid
 |---|---|
 | Base | fluidd-core/fluidd, tag `v1.39.0`, commit `933b980e` |
 | Taken from | Rat-OS/fluidd, `ratos-experimental`, commit `0c0ff891` |
-| Branch | `ratos/v1.39.0` in the local clone `upstream/fluidd-work`, 27 commits: 16 features and settings, 10 bug fixes, 1 for the release |
+| Branch | `ratos/v1.39.0` in the local clone `upstream/fluidd-work`, 30 commits: 18 features and settings, 10 bug fixes, 1 with tests only, 1 for the release |
 | Meant for | `Obramko/fluidd`, first version `v1.39.0-ratos.1` |
 | Size | 30 new files and 42 changed ones, 2,597 lines added and 106 removed, tests included |
 
@@ -33,6 +33,7 @@ Each feature is one commit that behaves like the RatOS fork. Every bug fix on to
 | Load, save and remove bed mesh profiles from the dashboard card | `0fd71a86` | No | `BED_MESH_PROFILE LOAD=`, `SAVE=`, `REMOVE=` |
 | Map of the bed in the Exclude Object dialog | `661674ce` | No | Vanilla's |
 | Filament list, and a check of the filament type before a print | `d5895a68` | Yes | `LOAD_FILAMENT … _NAME="\"…\"" _TYPE="\"…\""` |
+| Spools of both toolheads before a print, with warnings | `31ee3150` | Yes, and needs `spool_id` in `T0` and `T1` | `SET_GCODE_VARIABLE MACRO=T1 VARIABLE=spool_id VALUE=…`, `SAVE_VARIABLE VARIABLE=t1__spool_id VALUE=…` |
 | Dashboards of the old fork | `6a9c6094` | No | None |
 | Logo in the header from `appbar-logo.svg` in the theme folder | `d9aae3d3` | No, but needs the file | None |
 | Settings of a new installation from `default.json` in the theme folder | `47b8476f` | No, but needs the file | None |
@@ -56,7 +57,9 @@ When Moonraker has no settings of Fluidd at all, Fluidd reads `default.json` fro
 
 ### The filament check
 
-It compares the filament *type* of each tool with the types in the sliced file and asks "Print anyway?" when they differ. The loaded type is the one RatOS stored when the filament was loaded, or else the one of the tool's Spoolman spool.
+On an IDEX printer with a spool for each toolhead, a dialog before the print shows both spools, lets you change them and warns about the type and the amount. When it opens and what it does: [spoolman.md](spoolman.md#the-dialog-before-a-print). All other printers keep vanilla's dialog.
+
+When that dialog does not open, the older check runs. It compares the filament *type* of each tool with the types in the sliced file and asks "Print anyway?" when they differ. The loaded type is the one RatOS stored when the filament was loaded, or else the one of the tool's Spoolman spool.
 
 It is limited:
 
@@ -71,7 +74,7 @@ It is limited:
 | Feature of the fork | Reason |
 |---|---|
 | Toolhead remapping and spool joining panels | They write variables that RatOS never reads. The macros in [fluidd-fork.md](fluidd-fork.md) do the job |
-| Spool per tool | Vanilla's is used. The fork's fails with Klipper v0.14.0 |
+| Spool per tool in the Spoolman card | Vanilla's is used. The fork's fails with Klipper v0.14.0 |
 | Printer limits as sliders | Vanilla has them |
 | Preheating from a filament profile, import of profiles from sliced files | Presets and Spoolman cover this |
 | Alerts per tool | They depend on the parts above |
@@ -150,7 +153,7 @@ From `CONTRIBUTING.md`, `AGENTS.md` and the templates at v1.39.0:
 
 A printer without `dual_carriage`, a theme folder or saved settings shows the same dashboard as vanilla. On its first start Fluidd asks once for `default.json`. The two builds were compared pixel by pixel. The settings page has one more row, the console height, and the dialogs for presets, macros and categories have the new options. The bed mesh card, which is off by default, has a Profiles button. While the layout is being edited, the Extruder card is listed on every printer, as vanilla does with its own unsupported cards.
 
-New code is in its own files: `src/components/widgets/idex/`, `src/components/settings/idex/`, `src/store/filamentProfiles/`, `src/mixins/{idex,filamentCheck}.ts`, `src/util/{idex,custom-nav-links,filament-check,macro-visibility,ratos-settings,default-settings}.ts` and four single components. Vanilla files with more than ten changed lines, and the one with a bug fix:
+New code is in its own files: `src/components/widgets/idex/`, `src/components/settings/idex/`, `src/store/filamentProfiles/`, `src/mixins/{idex,filamentCheck}.ts`, `src/util/{idex,custom-nav-links,filament-check,idex-spools,macro-visibility,ratos-settings,default-settings}.ts` and four single components. Vanilla files with more than ten changed lines, and the one with a bug fix:
 
 | File | Lines added / removed | For |
 |---|---|---|
@@ -166,12 +169,13 @@ New code is in its own files: `src/components/widgets/idex/`, `src/components/se
 | `settings/macros/MacroSettingsDialog.vue` | 20 / 1 | Hiding |
 | `widgets/toolhead/Toolhead.vue` | 16 / 5 | Mode buttons, Extruder card |
 | `store/macros/getters.ts` | 8 / 9 | Hiding |
-| `widgets/filesystem/FileSystem.vue` | 11 / 2 | Filament check |
+| `widgets/filesystem/FileSystem.vue` | 20 / 2 | Filament check, spools before a print |
+| `widgets/status/PrinterStatusCard.vue` | 14 / 2 | Filament check, spools before a print |
 | `widgets/exclude-objects/ExcludeObjectsDialog.vue` | 11 / 1 | Map |
 | `settings/presets/PresetDialog.vue` | 11 / 0 | Visibility |
 | `store/config/actions.ts` | 11 / 0 | Order of presets |
 | `widgets/bedmesh/BedMeshControls.vue` | 4 / 4 | Fix of the swapped questions |
-| `locales/en.yaml` | 41 / 0 | Texts, all under `app.ratos` |
+| `locales/en.yaml` | 59 / 0 | Texts, all under `app.ratos` |
 
 The rest are one to ten lines each: registration of cards, stores and types. New texts exist in English only; other languages fall back to it.
 
@@ -340,13 +344,15 @@ pnpm i --frozen-lockfile && pnpm run lint:check && pnpm run format:check && pnpm
 | Check | Vanilla v1.39.0 | This branch |
 |---|---|---|
 | Lint, format, type check, production build | Pass | Pass |
-| Unit tests | 843 in 35 files, all pass | 919 in 41 files, all pass |
+| Unit tests | 843 in 35 files, all pass | 979 in 44 files, all pass |
 
 **Commits.** Every commit passes lint, format, type check and unit tests on its own. Six fixes have unit tests, and those tests were seen to fail without the fix.
 
 **Interface.** The production build ran against the ported Klipper v0.14.0 with the RatOS macros and the V-Core 4 IDEX 500 configuration, without hardware, and a copy of the Moonraker that RatOS pins. A second printer had the V-Core 4 500 configuration with one toolhead. The buttons of the carried features were pressed, the G-code that arrived was recorded, and RatOS ran it: loading T1 and unloading T0 ran to the end, and the name and the type of the filament were stored for the right tool.
 
 The first checks were made in Chrome. Its window then stopped drawing, so the later ones and most screenshots were made in a headless Chromium.
+
+**Spools before a print.** Checked on 2026-12-30 with the same two simulated printers and a stand-in for Spoolman. On the IDEX printer a changed spool was written before the print started, and the hook switched to it during the print. A refused write did not start the print. Every warning except the unknown amount was tried in a wide and a narrow window, and Reprint opened the dialog too. On the printer with one toolhead, with `spool_id` in its macros, the old dialog looked the same pixel for pixel and sent the same commands as the build before. MMU and AFC were checked in unit tests only.
 
 **Old settings.** The settings backup in RatOS's Fluidd theme was loaded into the database, with filament profiles added in the fork's format. There were no errors in the console, and the three-column dashboard appeared as it was saved.
 
@@ -362,7 +368,7 @@ Screenshots are in `build/fluidd-shots/`, the tools in `build/fluidd-port/`. Bot
 
 - Anything on the real printer: movements, heating, Beacon, cameras.
 - A real GitHub release and the workflow on GitHub.
-- The filament type from a Spoolman spool. The code has unit tests for the comparison, but no Spoolman server was connected.
+- A real Spoolman server. The spools came from a small stand-in.
 - A browser that still has the old fork in its cache.
 - A real phone. Only the dashboard was looked at in a narrow window.
 

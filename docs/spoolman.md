@@ -107,10 +107,39 @@ What Spoolman gets today:
 
 - **Fluidd**, ours and vanilla alike, lists every macro with this variable in its Spoolman card. Choosing a spool sends `SET_GCODE_VARIABLE ... VARIABLE=spool_id` and `SAVE_VARIABLE VARIABLE=t0__spool_id`. If the tool's `active` variable is set, it also makes the spool the active one (`src/components/widgets/spoolman/SpoolSelectionDialog.vue`, `handleSelectSpool`).
 - In COPY and MIRROR RatOS sets `active` on **both** tools (`idex.cfg:227-228, 306-307`), so the spool chosen last becomes the active one, even if it is on the right toolhead.
-- The dialog before a print asks for one spool and sets only the active spool, not the tool's variable.
+- The dialog before a print, in vanilla, asks for one spool and sets only the active spool, not the tool's variable. With the hook of section 5 that choice was replaced at once. Our Fluidd has [a dialog for both toolheads](#the-dialog-before-a-print) on IDEX printers.
 - After a Klipper restart the variables are `None` again. Fluidd's documentation has a `delayed_gcode` that restores them. In the owner's `printer.cfg` the variables are on and that block is commented out, so the choice is saved but not restored.
-- Our Fluidd compares the filament *type* per tool before a print. Nobody checks the remaining length per tool.
+- Our Fluidd compares the filament type and the remaining length per tool before a print, in the same dialog.
 - Other clients read the same variable and the same saved values, so a design should keep both.
+
+### The dialog before a print
+
+Written on 2026-12-30 in our Fluidd, not in a published build yet. It shows the spool of T0 and of T1 as the macros have them. **Change** opens Fluidd's usual spool dialog, with its search and QR scanner.
+
+**It opens** for prints started in Fluidd, also with Reprint, when all of these are true. In every other case Fluidd does what it did before.
+
+- The printer has `[dual_carriage]`.
+- `T0` and `T1` both have the variable `spool_id`.
+- Spoolman is connected, and its dialog before a print is switched on in Fluidd's settings.
+- There is no AFC, and no MMU that is switched on.
+
+**Print** does three things, one after the other. If one fails, the print does not start and the dialog stays open.
+
+1. Writes `spool_id` of the toolheads that were changed, and `t<n>__spool_id` when the printer has `[save_variables]`.
+2. Makes the spool of the active toolhead the active one, if it is not already.
+3. Starts the print.
+
+**Warnings** stand in the row of the toolhead, and the button becomes "Print anyway":
+
+| Warning | When |
+|---|---|
+| Another material | The type in the file differs from the spool's. Without a spool, the type RatOS stored at loading is used. Remapped toolheads are swapped. In COPY and MIRROR both are compared with the first type |
+| Not enough filament | The spool has less than the *whole* print needs, as in Fluidd's own dialog. A file does not reliably say how much each toolhead uses, so this can be a false alarm. In COPY and MIRROR each toolhead needs the full amount, and one spool set for both needs it twice |
+| No spool | Always, also when the print does not use that toolhead |
+| Spool not known to Spoolman | Its number is not in the list of spools that Spoolman gives |
+| Amount unknown | The file does not say how much filament it needs |
+
+Fluidd's two settings for warnings switch off the first two. The last one goes when both are off.
 
 ## 4. Has someone solved it?
 
@@ -194,8 +223,8 @@ The print history of Moonraker lists only the active spool, so a COPY print show
 | Moonraker restarts during a print | The active spool is in its database, T1's in Klipper's variable, so counting goes on. What was fed while it was down is lost for both spools, plus up to 5 seconds not yet sent. Moonraker does the same with one toolhead |
 | Klipper restarts | `spool_id` becomes `None`, so the restore block is needed. It runs at 0.1 s, before RatOS selects the default toolhead at 0.5 s (`toolheads.cfg:748-756`), so the hook then sets the right spool. If Moonraker is not ready for that call yet, the start of the next print does it |
 | Emergency stop | Moves already planned are charged, a few millimetres |
-| No spool chosen for a toolhead | Its filament is not counted, without a message, as with one toolhead today. In COPY and MIRROR the other one is still charged |
-| Active spool chosen by hand, also in Fluidd's dialog before a print | It counts until the start of the next print or the next activation of an extruder. Then the toolhead's own spool is set again, or none if it has none |
+| No spool chosen for a toolhead | Its filament is not counted. Our Fluidd warns before the print, nothing else does. In COPY and MIRROR the other one is still charged |
+| Active spool chosen by hand, not for a toolhead | It counts until the start of the next print or the next activation of an extruder. Then the toolhead's own spool is set again, or none if it has none |
 | Last moments before a tool change | Moonraker drops what was fed since its last reading, at most a quarter of a second. That is about half a millimetre per change on average, or 0.1 g in a print with 80 changes |
 
 ## 7. Tests
@@ -222,7 +251,8 @@ The owner's farm manager is a separate project that follows the active spool and
 - **No filament is charged twice.** The farm never adds the use of the second toolhead itself.
 - **About 80 changes of the active spool in a print** cause no messages. They are recorded as spool changes only if the print was started at the printer from a file the farm does not know.
 - **No active spool for a while**, because a toolhead has none, changes nothing.
-- **A spool set for a toolhead in the farm** also goes into the macro and the saved variable. A spool chosen only in the dialog before a print does not, so the hook replaces it.
+- **A spool set for a toolhead in the farm** also goes into the macro and the saved variable, in the same form as from our Fluidd dialog.
+- **A spool changed in the dialog before a print** is not taken for a spool change during a print, and causes no messages. The exception is a print that the farm itself has already started to heat for. This was read in the farm's code, not tried.
 - **Not checked:** the order of the events on the real printer, and a restart of Klipper during a print.
 
 Before the owner switches it on: compare the `spool_id` of both toolheads with the spools that are really loaded, and weigh the spools that were used in COPY or two-colour prints.
@@ -234,13 +264,14 @@ Before the owner switches it on: compare the `spool_id` of both toolheads with t
 | Who switches the active spool on a tool change | A macro, with `SET_ACTIVE_SPOOL` as in Moonraker's documentation. No component of ours touches the active spool (owner, 2026-12-29) |
 | Where RatOS calls the user's hook | In a wrapper around `ACTIVATE_EXTRUDER` in `macros/idex/overrides.cfg` (owner, 2026-12-29) |
 | How the second spool is charged in COPY and MIRROR | By a Moonraker component of our own that reads `extruder1.motion_queue`. No command and no second hook in RatOS (owner, 2026-12-29) |
-| A toolhead without a spool | Nothing is counted for it and nothing is said, as Moonraker does with one toolhead (owner, 2026-12-29) |
+| A toolhead without a spool | Nothing is counted for it, as Moonraker does with one toolhead (owner, 2026-12-29). Fluidd's dialog before a print always warns about it (owner, 2026-12-30) |
+| The dialog before a print | Both toolheads in one dialog, only on IDEX. Warnings in the row and no separate windows. The amount is compared with the whole print, as Fluidd does (owner, 2026-12-30) |
 | Where the macros live | In the user's `printer.cfg`, copied from USAGE.md. Our fork has only the empty hook, the wrapper that calls it, and the component (owner, 2026-12-29) |
 | What is offered to RatOS | The hook, and a change to RatOS's documentation that shows Spoolman with two toolheads (owner, 2026-12-29). The component stays with us |
 
 The answer about a missing spool is also used as a rule: where the owner did not decide otherwise, two toolheads behave as one does today. From it follow, without a question of their own: filament fed while Moonraker restarts is not recovered, and an active spool chosen by hand is not corrected before the next print or tool change.
 
-The component follows the same split: RatOS links its file, which does nothing by itself, and the user switches it on with an empty section, `[spoolman_idex]`, next to `[spoolman]` in `moonraker.conf`. Not part of this work: a check of the remaining length per toolhead in Fluidd.
+The component follows the same split: RatOS links its file, which does nothing by itself, and the user switches it on with an empty section, `[spoolman_idex]`, next to `[spoolman]` in `moonraker.conf`.
 
 Whether to offer anything to Moonraker is open; the recommendation is below.
 
