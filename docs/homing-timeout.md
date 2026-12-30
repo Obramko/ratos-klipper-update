@@ -99,7 +99,7 @@ Homing at the 25 ms limit, both versions together: 166 s with the camera idle an
 Not known:
 
 - **USB or CPU.** The camera loads both. `Stats` shows averages, not the one late answer.
-- **Why it keeps streaming.** The camera process streams as long as it believes that a viewer is connected. RatOS's page doesn't close its connection when one leaves the page (`useWebRTC` has no cleanup). It also doesn't ask for the keep-alive check with which camera-streamer notices lost viewers; its source warns that such clients "might result in stale streams". A packet capture on the owner's computer (headers only, 30 December, 20:35) confirms it: the Pi sends two separate video streams there, about 2 Mbit/s each, to two UDP ports on which no program listens. No VAOC tab is open. The computer answers with "destination unreachable" about once a second, and camera-streamer carries on. The page was opened twice (29 December 10:40, 30 December 17:53), so probably every visit leaves one more stream behind until crowsnest is restarted. The same is reported in [camera-streamer 123](https://github.com/ayufan/camera-streamer/issues/123). Our port changes neither side.
+- **Why it keeps streaming.** The camera process streams as long as it believes that a viewer is connected. RatOS's page doesn't close its connection when one leaves the page (`useWebRTC` has no cleanup). The camera-streamer on the printer (`f1627aa`, December 2023) can't notice lost viewers either; the keep-alive check for that came in later versions. A packet capture on the owner's computer (headers only, 30 December, 20:35) confirms it: the Pi sends two separate video streams there, about 2 Mbit/s each, to two UDP ports on which no program listens. No VAOC tab is open. The computer answers with "destination unreachable" about once a second, and camera-streamer carries on. The page was opened twice (29 December 10:40, 30 December 17:53), so probably every visit leaves one more stream behind until crowsnest is restarted. The same is reported in [camera-streamer 123](https://github.com/ayufan/camera-streamer/issues/123). Our port changes neither side.
 - **The old errors.** An earlier VAOC session, with the camera on until the next reboot, would explain the owner's rare timeouts on the old Klipper. There are no logs from then.
 
 The camera does not explain why Klipper sometimes reaches a board only on its second try: on 29 December that happened before 10:40 too.
@@ -134,7 +134,7 @@ At the present rate, about one error in 35 s of homing X, 20 rounds with the cam
 | Option | Cost | Risk |
 |---|---|---|
 | **1. Restart `crowsnest` after using VAOC** (recommended, starting with the test) | A click each time | None for the printer; both cameras are gone for a few seconds |
-| 2. Close the stream when one leaves the VAOC page | A small patch to the configurator, a RatOS bug report | Low. Asking for the keep-alive as well covers a closed browser or a lost network |
+| 2. Close the stream when one leaves the VAOC page | [Patch written](web-build.md#the-vaoc-video) on 30 December, needs a new build of the configurator; a RatOS bug report | Low. A browser that quits, or a computer that goes to sleep, can still leave a stream behind |
 | 3. `TRSYNC_TIMEOUT = 0.05` in our Klipper fork | One line, one more patch to maintain | Hides the cause. Longer travel, see below. Applies to every homing across two boards |
 | 4. X endstops wired to the Octopus | New wires through both cable chains, config change | Limit becomes 250 ms for X. Does nothing for Beacon |
 

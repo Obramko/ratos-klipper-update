@@ -107,6 +107,7 @@ RatOS 2.1.x прив'язаний до Klipper з грудня 2024 року. Ц
 | 🐛 Завантаження й вивантаження філаменту запускаються в copy та mirror | ⚪ ще не запропоновано; готується | [текст](docs/upstream-prs/filament-copy-mode.md) |
 | 🐛 Конфігуратор не запускається після оновлення на 64-бітній системі через pnpm 12 | ⚪ лише для цих форків | [докладніше](docs/web-build.md#the-pnpm-problem) |
 | 📈 Realtime Analysis рахує shaper за формулами нового Klipper | 🔧 частина порту | [докладніше](docs/web-build.md#the-shaper-fix) |
+| 🐛 Камера VAOC шле відео й після закриття сторінки та навантажує Pi | ⚪ ще не запропоновано; є у джерелах, в опублікованій збірці ще немає | [докладніше](docs/web-build.md#the-vaoc-video) |
 | 🖥️ `ratos frontend` пропонує три версії Fluidd | ⚪ лише для цих форків | [докладніше](docs/cli-fluidd.md) |
 | 🪝 Користувацький хук на зміну голови, `_USER_AFTER_TOOLCHANGE` | ⚪ ще не запропоновано; чекає переходу RatOS на Kalico | [докладніше](docs/spoolman.md#offering-it-upstream) |
 | 🧵 Spoolman рахує обидві котушки в copy та mirror | ⚪ лише для цих форків | [докладніше](docs/spoolman.md) |

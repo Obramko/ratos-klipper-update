@@ -107,6 +107,7 @@ Every change is listed here. When one is merged upstream, its state changes and 
 | 🐛 Loading and unloading filament run in copy and mirror mode | ⚪ not offered yet; being prepared | [text](docs/upstream-prs/filament-copy-mode.md) |
 | 🐛 The configurator does not start after an update on a 64-bit system, because of pnpm 12 | ⚪ only for these forks | [details](docs/web-build.md#the-pnpm-problem) |
 | 📈 Realtime Analysis uses the shaper formulas of the new Klipper | 🔧 part of the port | [details](docs/web-build.md#the-shaper-fix) |
+| 🐛 The VAOC camera keeps sending video after the page is closed, and loads the Pi | ⚪ not offered yet; in the source, not in the published build yet | [details](docs/web-build.md#the-vaoc-video) |
 | 🖥️ `ratos frontend` offers three versions of Fluidd | ⚪ only for these forks | [details](docs/cli-fluidd.md) |
 | 🪝 A user hook for tool changes, `_USER_AFTER_TOOLCHANGE` | ⚪ not offered yet; waits for RatOS's move to Kalico | [details](docs/spoolman.md#offering-it-upstream) |
 | 🧵 Spoolman counts both spools in copy and mirror mode | ⚪ only for these forks | [details](docs/spoolman.md) |

@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vadym Abramchuk <abramm@gmail.com>
+Date: Wed, 30 Dec 2026 23:17:37 +0200
+Subject: [PATCH] VAOC: close the camera's video when one leaves the page
+
+camera-streamer sends the video until the connection is closed. The page
+never closed it, so after leaving VAOC or closing its tab the camera went on
+sending 1080p to nobody, once more for every visit, until crowsnest was
+restarted.
+
+Close the connection when the page or its tab goes away. A browser that
+quits or crashes, or loses the network, still leaves a stream behind: the
+camera-streamer that RatOS installs has no keep-alive check.
+---
+ src/app/_hooks/webrtc.ts | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+diff --git a/src/app/_hooks/webrtc.ts b/src/app/_hooks/webrtc.ts
+index 8e443f47..c55be2d7 100644
+--- a/src/app/_hooks/webrtc.ts
++++ b/src/app/_hooks/webrtc.ts
+@@ -12,6 +12,7 @@ export function useWebRTC(url: string, onStreamStats?: (stats: RTCInboundRtpStre
+ 	const peerConnection = useRef<RTCPeerConnection | null>(null);
+ 	const urlRef = useRef<string>(url);
+ 	const isConnecting = useRef<boolean>(false);
++	const isUnmounted = useRef<boolean>(false);
+ 	const [connectionState, setConnectionState] = useState<RTCPeerConnectionState | null>(null);
+ 	const remotePCId = useRef<string | null>(null);
+ 
+@@ -69,6 +70,9 @@ export function useWebRTC(url: string, onStreamStats?: (stats: RTCInboundRtpStre
+ 					type: RTCSdpType;
+ 					iceServers?: RTCIceServer[];
+ 				};
++				if (isUnmounted.current) {
++					return;
++				}
+ 				if (parsedResponse.iceServers) {
+ 					config.iceServers = parsedResponse.iceServers;
+ 				}
+@@ -143,6 +147,27 @@ export function useWebRTC(url: string, onStreamStats?: (stats: RTCInboundRtpStre
+ 		}
+ 	}, [onIceCandidate, url]);
+ 
++	// camera-streamer sends the video until the connection is closed, even if nobody receives it.
++	// Removing the video element doesn't close it, and neither does closing the tab.
++	useEffect(() => {
++		isUnmounted.current = false;
++		const disconnect = () => {
++			peerConnection.current?.close();
++			peerConnection.current = null;
++		};
++		const onPageHide = () => {
++			disconnect();
++			// Reconnects if the browser brings the page back from its cache
++			setConnectionState('disconnected');
++		};
++		window.addEventListener('pagehide', onPageHide);
++		return () => {
++			isUnmounted.current = true;
++			window.removeEventListener('pagehide', onPageHide);
++			disconnect();
++		};
++	}, []);
++
+ 	// Get stream stats
+ 	useEffect(() => {
+ 		if (onStreamStats) {

@@ -124,12 +124,24 @@ The order in which the disk lists files also changed how the server code was spl
 
 `configurator/web-patches/0001` gives Realtime Analysis the formulas of Klipper v0.14.0 for `ei`, `2hump_ei` and `3hump_ei`. `tests/test_shapers.py` runs the page's code in Node and compares it with `shaper_defs.py` at 6 frequencies and up to 8 damping ratios for each shaper. Before the patch 138 points differed, all of them of these three shapers. Now there are none. The new numbers are in the built files. The analysis page itself was not opened with a real measurement.
 
+## The VAOC video
+
+`configurator/web-patches/0002` closes the video connection when one leaves the VAOC page or closes its tab. RatOS's page never does that, and camera-streamer then goes on sending to nobody, one stream more for every visit, until `crowsnest` is restarted. How it was found and why it matters for homing: [homing-timeout.md](homing-timeout.md#the-camera).
+
+`tests/web/test_vaoc_video.sh` runs the page's code in Chromium against the version of camera-streamer that is on the owner's printer, and counts the packets the camera sends. With RatOS's code the stream goes on after leaving for another page of the configurator, closing the tab, and leaving while it connects. With the patch it stops each time.
+
+Not covered: a browser that quits or crashes, and a computer that goes to sleep or loses the network. The page can't say goodbye then. Newer versions of camera-streamer have a keep-alive check for that, the one RatOS installs (`f1627aa`, December 2023) does not. After that, restart `crowsnest`.
+
+Not tested on a printer. The patch is not in the published build yet.
+
 ## What the checks do
 
 - `run_app.sh` installs the packages like the printer does, starts the configurator with the settings of a V-Core 4 IDEX, asks its API, compares the generated `RatOS.cfg` with the one in `tests/config`, runs `ratos`, and opens all nine pages in Chromium with a stand-in for Moonraker. `/analysis` and `/toolhead` only start ("starts" in the output): they need toolheads saved by the wizard. RatOS's own build shows the same there.
 - `test_update.sh` publishes to a local copy with a normal push and updates a clone at `c61bcef6` with a normal pull.
 
 - `test_hook.sh` updates a printer with RatOS's own hook and scripts, and follows `UPGRADE.md` and `ROLLBACK.md` with the commands as they are written there, except `ratos frontend`, see [The pnpm problem](#the-pnpm-problem). Then it checks pnpm, the commits of the configurator and of Klipper, the links to the modules, the web app and `ratos`. GitHub is a local copy and `systemctl` a stand-in that starts only the configurator. The system packages are installed beforehand.
+
+- `test_vaoc_video.sh`: see [The VAOC video](#the-vaoc-video). It takes about a minute, the first run a few more to build camera-streamer. It needs a finished build and the browser image that `run_app.sh` makes.
 
 None of them is part of `run_all.sh`. `tests/test_shapers.py` is.
 
