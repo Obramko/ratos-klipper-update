@@ -27,7 +27,7 @@ The last straw was a plugin, [klipper-phase-correction](https://github.com/tetsu
 | VAOC and Realtime Analysis with a Moonraker login | ❌ | ✅ uses your login from Fluidd |
 | Fluidd | RatOS fork from September 2024 | ✅ the RatOS features on Fluidd 1.39.0 |
 | Choose the web interface with `ratos frontend` | Mainsail or RatOS's Fluidd | ✅ our Fluidd, vanilla, RatOS's or Mainsail |
-| Spoolman with two toolheads | One active spool for both | ✅ a spool for each toolhead, also in copy and mirror mode; not tried on a printer yet |
+| Spoolman with two toolheads | One active spool for both | ✅ a spool for each toolhead, also in copy and mirror mode; on a printer only the switching is tested so far |
 | Phase correction plugin | ❌ does not start | ✅ works on my printer: about 80 % less motor vibration on the left toolhead. The right one gains little and Y nothing, probably because of play in the mechanics |
 
 **For which printers?** I made it for my V-Core 4 500 IDEX. All V-Core 4 and 4.1 models (standard, Hybrid, IDEX; 300, 400, 500 mm) pass the same offline comparison, but nobody has tried them.

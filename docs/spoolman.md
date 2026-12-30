@@ -2,7 +2,7 @@
 
 **How to use it: [USAGE.md](../USAGE.md#-spoolman-with-two-toolheads).** This page is the background: how it works, what else was considered, and what was tested.
 
-Researched, decided and written on 2026-12-29. Tested offline, not on a printer. Published on 2026-12-30. The questions: how to charge the right spool after a tool change, and how to charge both spools in COPY and MIRROR mode, where both extruders feed at once.
+Researched, decided and written on 2026-12-29. Tested offline. Published on 2026-12-30 and set up on the owner's printer the same evening: changing the toolhead switches the spool there, counting is not tested yet. The questions: how to charge the right spool after a tool change, and how to charge both spools in COPY and MIRROR mode, where both extruders feed at once.
 
 ## Short answer
 
