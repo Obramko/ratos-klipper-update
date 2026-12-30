@@ -91,6 +91,7 @@ Good to know:
 - **The toolhead's spool wins.** It replaces a spool you picked in the dialog before a print.
 - **No spool on a toolhead?** Then its filament is not counted, and no message appears.
 - **New spool in the middle of a print:** choose it for its toolhead in the same card.
+- **Weights from before may be wrong.** Until now copy and mirror prints were counted for one spool only, and two-colour prints all for one. Weigh the spools you used that way and correct them in Spoolman while the printer is idle.
 
 How it works and why: [docs/spoolman.md](docs/spoolman.md).
 

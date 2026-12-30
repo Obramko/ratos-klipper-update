@@ -215,6 +215,18 @@ Not tested: a newer Moonraker than the pinned one, the link that RatOS makes fro
 
 **On the printer**, by the owner: a short COPY print, a two-colour print, and a print with T0 only after T1 was used last and Klipper was restarted. Compare Spoolman with the slicer each time.
 
+### With the owner's print farm manager
+
+The owner's farm manager is a separate project that follows the active spool and the `spool_id` of each toolhead. Its own session checked it on 2026-12-30 with a simulated Moonraker and Spoolman and an imitated hook. Our macros and our component did not run there.
+
+- **No filament is charged twice.** The farm never adds the use of the second toolhead itself.
+- **About 80 changes of the active spool in a print** cause no messages. They are recorded as spool changes only if the print was started at the printer from a file the farm does not know.
+- **No active spool for a while**, because a toolhead has none, changes nothing.
+- **A spool set for a toolhead in the farm** also goes into the macro and the saved variable. A spool chosen only in the dialog before a print does not, so the hook replaces it.
+- **Not checked:** the order of the events on the real printer, and a restart of Klipper during a print.
+
+Before the owner switches it on: compare the `spool_id` of both toolheads with the spools that are really loaded, and weigh the spools that were used in COPY or two-colour prints.
+
 ## 8. Decisions
 
 | Question | Decision |
